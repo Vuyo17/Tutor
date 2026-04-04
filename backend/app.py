@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 
@@ -14,7 +16,7 @@ from routes.whiteboard import whiteboard_blueprint
 
 def create_app():
     app = Flask(__name__)
-    CORS(app)
+    CORS(app, resources={r'/api/*': {'origins': ['http://localhost:5173', 'http://127.0.0.1:5173']}})
 
     initialize_data_files()
     app.register_blueprint(auth_blueprint, url_prefix='/api')
@@ -37,4 +39,4 @@ app = create_app()
 
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', port=5000)

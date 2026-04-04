@@ -1,0 +1,67 @@
+@media (min-width: 768px) and (max-width: 1023px) {
+  .app-shell {
+    padding: 24px;
+  }
+
+  .phone-frame {
+    min-height: calc(100svh - 48px);
+    border: 1px solid var(--border-soft);
+    border-radius: 34px;
+  }
+
+  .page {
+    padding: 88px 28px 108px;
+  }
+
+  .page-header h1 {
+    font-size: 2.4rem;
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .three-column-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .session-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .button-group,
+  .live-overview-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .live-session-layout {
+    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+    align-items: start;
+  }
+
+  .live-chat-panel {
+    position: sticky;
+    top: 88px;
+  }
+
+  .whiteboard-stage,
+  .whiteboard-stage .excalidraw {
+    height: 480px;
+  }
+
+  .live-chat-thread {
+    max-height: 360px;
+  }
+
+  .bottom-nav {
+    left: 24px;
+    right: 24px;
+    bottom: 24px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+}

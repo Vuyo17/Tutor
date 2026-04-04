@@ -6,6 +6,9 @@ import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
 import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whiteboard.js'
 
+const BOARD_SYNC_INTERVAL_MS = 250
+const BOARD_SAVE_THROTTLE_MS = 120
+
 const emptyBoardScene = {
   elements: [],
   appState: {
@@ -27,7 +30,15 @@ function LiveSessionPage({ currentUser }) {
   const [errorMessage, setErrorMessage] = useState('')
   const [boardScene, setBoardScene] = useState(emptyBoardScene)
   const [boardMeta, setBoardMeta] = useState(null)
+  const boardMetaRef = useRef(null)
   const saveTimerRef = useRef(null)
+  const pendingSceneRef = useRef(null)
+  const isSavingSceneRef = useRef(false)
+  const lastSaveAtRef = useRef(0)
+
+  useEffect(() => {
+    boardMetaRef.current = boardMeta
+  }, [boardMeta])
 
   useEffect(() => {
     let intervalId
@@ -72,6 +83,11 @@ function LiveSessionPage({ currentUser }) {
     const loadWhiteboard = async () => {
       try {
         const whiteboard = await getWhiteboard(sessionId, currentUser.id)
+
+        if (whiteboard.updatedAt && whiteboard.updatedAt === boardMetaRef.current?.updatedAt) {
+          return
+        }
+
         startTransition(() => {
           setBoardScene(whiteboard.data || emptyBoardScene)
           setBoardMeta(whiteboard)
@@ -83,7 +99,7 @@ function LiveSessionPage({ currentUser }) {
 
     loadWhiteboard()
     if (currentUser.role !== 'tutor') {
-      intervalId = window.setInterval(loadWhiteboard, 1500)
+      intervalId = window.setInterval(loadWhiteboard, BOARD_SYNC_INTERVAL_MS)
     }
 
     return () => {
@@ -99,33 +115,82 @@ function LiveSessionPage({ currentUser }) {
     }
   }, [])
 
+  const flushSceneUpdate = async () => {
+    if (isSavingSceneRef.current || !pendingSceneRef.current) {
+      return
+    }
+
+    const sceneToSave = pendingSceneRef.current
+    pendingSceneRef.current = null
+    isSavingSceneRef.current = true
+
+    try {
+      const whiteboard = await saveWhiteboard(sessionId, currentUser.id, sceneToSave)
+      lastSaveAtRef.current = Date.now()
+      setBoardMeta(whiteboard)
+    } catch (error) {
+      setErrorMessage(error.message)
+    } finally {
+      isSavingSceneRef.current = false
+
+      if (pendingSceneRef.current) {
+        const elapsed = Date.now() - lastSaveAtRef.current
+        const delay = Math.max(0, BOARD_SAVE_THROTTLE_MS - elapsed)
+
+        if (saveTimerRef.current) {
+          window.clearTimeout(saveTimerRef.current)
+        }
+
+        saveTimerRef.current = window.setTimeout(() => {
+          void flushSceneUpdate()
+        }, delay)
+      }
+    }
+  }
+
+  const queueSceneSync = (nextScene) => {
+    pendingSceneRef.current = nextScene
+
+    const elapsed = Date.now() - lastSaveAtRef.current
+    if (elapsed >= BOARD_SAVE_THROTTLE_MS && !isSavingSceneRef.current) {
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current)
+      }
+
+      void flushSceneUpdate()
+      return
+    }
+
+    const delay = Math.max(0, BOARD_SAVE_THROTTLE_MS - elapsed)
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current)
+    }
+
+    saveTimerRef.current = window.setTimeout(() => {
+      void flushSceneUpdate()
+    }, delay)
+  }
+
   const handleSceneChange = (nextScene) => {
-    startTransition(() => {
-      setBoardScene(nextScene)
-    })
+    if (currentUser.role !== 'tutor') {
+      startTransition(() => {
+        setBoardScene(nextScene)
+      })
+    }
 
     if (currentUser.role !== 'tutor' || liveStatus?.status !== 'live') {
       return
     }
 
-    if (saveTimerRef.current) {
-      window.clearTimeout(saveTimerRef.current)
-    }
-
-    saveTimerRef.current = window.setTimeout(async () => {
-      try {
-        const whiteboard = await saveWhiteboard(sessionId, currentUser.id, nextScene)
-        setBoardMeta(whiteboard)
-      } catch (error) {
-        setErrorMessage(error.message)
-      }
-    }, 700)
+    queueSceneSync(nextScene)
   }
 
   const handleClearBoard = async () => {
     if (saveTimerRef.current) {
       window.clearTimeout(saveTimerRef.current)
     }
+
+    pendingSceneRef.current = null
 
     try {
       const whiteboard = await clearWhiteboard(sessionId, currentUser.id)

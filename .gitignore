@@ -4,3 +4,4 @@ backend/**/__pycache__/
 *.pyc
 *.pyo
 *.pyd
+backend/data/tmp*

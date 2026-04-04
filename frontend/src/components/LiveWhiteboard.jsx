@@ -54,7 +54,7 @@ function LiveWhiteboard({ canEdit, isLive, onClearBoard, onSceneChange, sceneDat
       return
     }
 
-    const nextScene = {
+    onSceneChange({
       elements,
       appState: {
         viewBackgroundColor: appState.viewBackgroundColor,
@@ -70,10 +70,7 @@ function LiveWhiteboard({ canEdit, isLive, onClearBoard, onSceneChange, sceneDat
         currentItemStartArrowhead: appState.currentItemStartArrowhead,
         currentItemEndArrowhead: appState.currentItemEndArrowhead,
       },
-    }
-
-    lastSerializedSceneRef.current = JSON.stringify(normalizeSceneData(nextScene))
-    onSceneChange(nextScene)
+    })
   }
 
   return (

@@ -1,6 +1,7 @@
 import json
 import os
 import threading
+import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -51,7 +52,14 @@ def write_json(name, payload):
             os.fsync(temp_file.fileno())
             temp_path = Path(temp_file.name)
 
-        temp_path.replace(path)
+        for attempt in range(5):
+            try:
+                temp_path.replace(path)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.03 * (attempt + 1))
 
 
 def next_id(items, prefix):

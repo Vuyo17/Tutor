@@ -28,39 +28,48 @@ def _get_session_and_user(session_id):
 
 @whiteboard_blueprint.get('/whiteboard/<session_id>')
 def fetch_whiteboard(session_id):
-    _, _, error_response = _get_session_and_user(session_id)
-    if error_response:
-        return error_response
+    try:
+        _, _, error_response = _get_session_and_user(session_id)
+        if error_response:
+            return error_response
 
-    whiteboard = get_whiteboard(session_id)
-    if not whiteboard:
-        return jsonify({'whiteboard': {'sessionId': session_id, 'data': {'elements': [], 'appState': {'viewBackgroundColor': '#ffffff'}}}})
+        whiteboard = get_whiteboard(session_id)
+        if not whiteboard:
+            return jsonify({'whiteboard': {'sessionId': session_id, 'data': {'elements': [], 'appState': {'viewBackgroundColor': '#ffffff'}}}})
 
-    return jsonify({'whiteboard': whiteboard})
+        return jsonify({'whiteboard': whiteboard})
+    except Exception:
+        return jsonify({'error': 'Unable to load the whiteboard right now.'}), 500
 
 
 @whiteboard_blueprint.post('/whiteboard/<session_id>')
 def update_whiteboard(session_id):
-    session, user_id, error_response = _get_session_and_user(session_id)
-    if error_response:
-        return error_response
+    try:
+        session, user_id, error_response = _get_session_and_user(session_id)
+        if error_response:
+            return error_response
 
-    if user_id != session.get('tutorId'):
-        return jsonify({'error': 'Only the tutor can update the whiteboard.'}), 403
+        if user_id != session.get('tutorId'):
+            return jsonify({'error': 'Only the tutor can update the whiteboard.'}), 403
 
-    payload = request.get_json(silent=True) or {}
-    record = save_whiteboard(session_id, payload.get('data', {}), user_id)
-    return jsonify({'whiteboard': record})
+        payload = request.get_json(silent=True) or {}
+        record = save_whiteboard(session_id, payload.get('data', {}), user_id)
+        return jsonify({'whiteboard': record})
+    except Exception:
+        return jsonify({'error': 'Unable to save whiteboard changes right now.'}), 500
 
 
 @whiteboard_blueprint.delete('/whiteboard/<session_id>')
 def reset_whiteboard(session_id):
-    session, user_id, error_response = _get_session_and_user(session_id)
-    if error_response:
-        return error_response
+    try:
+        session, user_id, error_response = _get_session_and_user(session_id)
+        if error_response:
+            return error_response
 
-    if user_id != session.get('tutorId'):
-        return jsonify({'error': 'Only the tutor can clear the whiteboard.'}), 403
+        if user_id != session.get('tutorId'):
+            return jsonify({'error': 'Only the tutor can clear the whiteboard.'}), 403
 
-    record = clear_whiteboard(session_id, user_id)
-    return jsonify({'whiteboard': record})
+        record = clear_whiteboard(session_id, user_id)
+        return jsonify({'whiteboard': record})
+    except Exception:
+        return jsonify({'error': 'Unable to clear the whiteboard right now.'}), 500
