@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from .storage import next_id, read_json, write_json
+from .reviews import summarize_reviews
 from .users import find_user_by_id, list_users
 
 
@@ -87,6 +88,7 @@ def serialize_session(session):
     tutor = find_user_by_id(session['tutorId'])
     booking = next((entry for entry in read_json('bookings') if entry.get('sessionId') == session['id']), None)
     booked_student = find_user_by_id(booking['studentId']) if booking else None
+    rating_summary = summarize_reviews(session['tutorId'])
     return {
         'id': session['id'],
         'tutorId': session['tutorId'],
@@ -100,6 +102,8 @@ def serialize_session(session):
             'name': tutor['name'],
             'subjects': tutor.get('subjects', []),
             'bio': tutor.get('bio', ''),
+            'averageRating': rating_summary['averageRating'],
+            'reviewCount': rating_summary['reviewCount'],
         } if tutor else None,
         'booking': {
             'id': booking['id'],
@@ -110,12 +114,15 @@ def serialize_session(session):
 
 
 def serialize_tutor(user):
+    rating_summary = summarize_reviews(user['id'])
     return {
         'id': user['id'],
         'name': user['name'],
         'email': user['email'],
         'subjects': user.get('subjects', []),
         'bio': user.get('bio', ''),
+        'averageRating': rating_summary['averageRating'],
+        'reviewCount': rating_summary['reviewCount'],
     }
 
 

@@ -170,6 +170,7 @@ function SessionsPage({ currentUser }) {
                 <div className="stack">
                   <h3>{tutor.name}</h3>
                   <p>{tutor.bio || 'Tutor profile ready for upcoming bookings.'}</p>
+                  <p className="meta">Rating: {tutor.averageRating || 0} / 5 ({tutor.reviewCount || 0})</p>
                 </div>
                 <span className="role-pill">Tutor</span>
               </div>
