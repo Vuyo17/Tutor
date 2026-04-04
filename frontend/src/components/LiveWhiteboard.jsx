@@ -26,21 +26,35 @@ function normalizeSceneData(sceneData) {
 
 function LiveWhiteboard({ canEdit, isLive, onClearBoard, onSceneChange, sceneData, theme }) {
   const excalidrawApiRef = useRef(null)
+  const isApplyingSceneRef = useRef(false)
+  const lastSerializedSceneRef = useRef('')
 
   useEffect(() => {
     if (!excalidrawApiRef.current) {
       return
     }
 
-    excalidrawApiRef.current.updateScene(normalizeSceneData(sceneData))
-  }, [sceneData])
+    const normalizedScene = normalizeSceneData(sceneData)
+    const serializedScene = JSON.stringify(normalizedScene)
 
-  const handleChange = (elements, appState) => {
-    if (!canEdit || !isLive || !onSceneChange) {
+    if (serializedScene === lastSerializedSceneRef.current) {
       return
     }
 
-    onSceneChange({
+    isApplyingSceneRef.current = true
+    lastSerializedSceneRef.current = serializedScene
+    excalidrawApiRef.current.updateScene(normalizedScene)
+    window.requestAnimationFrame(() => {
+      isApplyingSceneRef.current = false
+    })
+  }, [sceneData])
+
+  const handleChange = (elements, appState) => {
+    if (isApplyingSceneRef.current || !canEdit || !isLive || !onSceneChange) {
+      return
+    }
+
+    const nextScene = {
       elements,
       appState: {
         viewBackgroundColor: appState.viewBackgroundColor,
@@ -56,7 +70,10 @@ function LiveWhiteboard({ canEdit, isLive, onClearBoard, onSceneChange, sceneDat
         currentItemStartArrowhead: appState.currentItemStartArrowhead,
         currentItemEndArrowhead: appState.currentItemEndArrowhead,
       },
-    })
+    }
+
+    lastSerializedSceneRef.current = JSON.stringify(normalizeSceneData(nextScene))
+    onSceneChange(nextScene)
   }
 
   return (

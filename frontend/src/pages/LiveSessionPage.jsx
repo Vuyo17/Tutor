@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
+import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whiteboard.js'
+
+const emptyBoardScene = {
+  elements: [],
+  appState: {
+    viewBackgroundColor: '#ffffff',
+  },
+}
 
 function formatSessionTime(value) {
   return new Date(value).toLocaleString([], {
@@ -16,7 +24,9 @@ function LiveSessionPage({ currentUser }) {
   const [session, setSession] = useState(null)
   const [liveStatus, setLiveStatus] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
-  const [boardScene, setBoardScene] = useState(null)
+  const [boardScene, setBoardScene] = useState(emptyBoardScene)
+  const [boardMeta, setBoardMeta] = useState(null)
+  const saveTimerRef = useRef(null)
 
   useEffect(() => {
     let intervalId
@@ -46,6 +56,86 @@ function LiveSessionPage({ currentUser }) {
       window.clearInterval(intervalId)
     }
   }, [currentUser.id, sessionId])
+
+  useEffect(() => {
+    if (liveStatus?.status !== 'live') {
+      startTransition(() => {
+        setBoardScene(emptyBoardScene)
+        setBoardMeta(null)
+      })
+      return undefined
+    }
+
+    let intervalId
+
+    const loadWhiteboard = async () => {
+      try {
+        const whiteboard = await getWhiteboard(sessionId, currentUser.id)
+        startTransition(() => {
+          setBoardScene(whiteboard.data || emptyBoardScene)
+          setBoardMeta(whiteboard)
+        })
+      } catch (error) {
+        setErrorMessage(error.message)
+      }
+    }
+
+    loadWhiteboard()
+    if (currentUser.role !== 'tutor') {
+      intervalId = window.setInterval(loadWhiteboard, 1500)
+    }
+
+    return () => {
+      if (intervalId) {
+        window.clearInterval(intervalId)
+      }
+    }
+  }, [currentUser.id, currentUser.role, liveStatus?.status, sessionId])
+
+  useEffect(() => () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current)
+    }
+  }, [])
+
+  const handleSceneChange = (nextScene) => {
+    startTransition(() => {
+      setBoardScene(nextScene)
+    })
+
+    if (currentUser.role !== 'tutor' || liveStatus?.status !== 'live') {
+      return
+    }
+
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current)
+    }
+
+    saveTimerRef.current = window.setTimeout(async () => {
+      try {
+        const whiteboard = await saveWhiteboard(sessionId, currentUser.id, nextScene)
+        setBoardMeta(whiteboard)
+      } catch (error) {
+        setErrorMessage(error.message)
+      }
+    }, 700)
+  }
+
+  const handleClearBoard = async () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current)
+    }
+
+    try {
+      const whiteboard = await clearWhiteboard(sessionId, currentUser.id)
+      startTransition(() => {
+        setBoardScene(whiteboard.data || emptyBoardScene)
+        setBoardMeta(whiteboard)
+      })
+    } catch (error) {
+      setErrorMessage(error.message)
+    }
+  }
 
   return (
     <section className="page stack live-session-page">
@@ -82,8 +172,8 @@ function LiveSessionPage({ currentUser }) {
             <LiveWhiteboard
               canEdit={currentUser.role === 'tutor'}
               isLive={liveStatus?.status === 'live'}
-              onClearBoard={() => setBoardScene({ elements: [], appState: { viewBackgroundColor: '#ffffff' } })}
-              onSceneChange={setBoardScene}
+              onClearBoard={handleClearBoard}
+              onSceneChange={handleSceneChange}
               sceneData={boardScene}
               theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
             />
@@ -101,6 +191,9 @@ function LiveSessionPage({ currentUser }) {
 
         <aside className="card stack live-chat-panel">
           <h2>Session chat</h2>
+          {boardMeta?.updatedAt ? (
+            <p className="meta">Whiteboard synced {new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' })}</p>
+          ) : null}
           <div className="live-panel-placeholder compact">
             <strong>Chat panel reserved</strong>
             <p>Session messages will be embedded into this room in a later step.</p>
