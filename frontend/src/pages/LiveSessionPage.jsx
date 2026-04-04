@@ -161,7 +161,22 @@ function LiveSessionPage({ currentUser }) {
             </span>
           </div>
           <p>{session.description}</p>
-          {session.booking ? <p className="meta">Tutor: {session.tutor?.name} · Student: {session.booking.studentName}</p> : null}
+          {session.booking ? (
+            <div className="live-overview-grid">
+              <div className="participant-chip">
+                <strong>Tutor</strong>
+                <span>{session.tutor?.name}</span>
+              </div>
+              <div className="participant-chip">
+                <strong>Student</strong>
+                <span>{session.booking.studentName}</span>
+              </div>
+              <div className="participant-chip">
+                <strong>Board sync</strong>
+                <span>{boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : 'Waiting'}</span>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="card"><p>Loading room...</p></div>

@@ -180,16 +180,18 @@ function SessionDetailsPage({ currentUser }) {
               <button className="button" type="submit">Submit review</button>
             </form>
           ) : null}
-          {isTutorOwner && session.booking && !session.liveSession?.startedAt ? (
-            <button className="button" type="button" disabled={isStartingLiveSession || !canStartLiveSession} onClick={handleStartLiveSession}>
-              {isStartingLiveSession ? 'Starting session...' : 'Start session'}
-            </button>
-          ) : null}
-          {canAccessLiveSession ? (
-            <Link className="button-secondary" to={`/sessions/${session.id}/live`}>
-              {currentUser.role === 'tutor' ? 'Open live room' : 'Join session'}
-            </Link>
-          ) : null}
+          <div className="button-group">
+            {isTutorOwner && session.booking && !session.liveSession?.startedAt ? (
+              <button className="button" type="button" disabled={isStartingLiveSession || !canStartLiveSession} onClick={handleStartLiveSession}>
+                {isStartingLiveSession ? 'Starting session...' : 'Start session'}
+              </button>
+            ) : null}
+            {canAccessLiveSession ? (
+              <Link className="button-secondary" to={`/sessions/${session.id}/live`}>
+                {currentUser.role === 'tutor' ? 'Open live room' : 'Join session'}
+              </Link>
+            ) : null}
+          </div>
           {currentUser.role === 'student' && isBookedByCurrentStudent && !session.liveSession?.startedAt ? (
             <p className="meta">Your tutor can start the live room once they are ready.</p>
           ) : null}
