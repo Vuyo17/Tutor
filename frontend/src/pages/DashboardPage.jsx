@@ -4,14 +4,28 @@ import { Link } from 'react-router-dom'
 import { getBookings } from '../services/bookings.js'
 import { getNotifications } from '../services/notifications.js'
 import { getSessions } from '../services/sessions.js'
-import { getTutors } from '../services/users.js'
+import { getTutors, updateProfile } from '../services/users.js'
 
-function DashboardPage({ currentUser, onLogout }) {
+function DashboardPage({ currentUser, onLogout, onUserUpdated }) {
   const [bookings, setBookings] = useState([])
   const [notifications, setNotifications] = useState([])
   const [sessions, setSessions] = useState([])
   const [tutors, setTutors] = useState([])
   const [errorMessage, setErrorMessage] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const [profileForm, setProfileForm] = useState({
+    name: currentUser.name,
+    subjects: (currentUser.subjects || []).join(', '),
+    bio: currentUser.bio || '',
+  })
+
+  useEffect(() => {
+    setProfileForm({
+      name: currentUser.name,
+      subjects: (currentUser.subjects || []).join(', '),
+      bio: currentUser.bio || '',
+    })
+  }, [currentUser.bio, currentUser.name, currentUser.subjects])
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -36,6 +50,26 @@ function DashboardPage({ currentUser, onLogout }) {
 
   const bookedStudentsCount = bookings.length
   const availableTutorCount = tutors.length
+  const reminderItems = (currentUser.role === 'tutor' ? sessions : bookings.map((booking) => booking.session)).filter((session) => {
+    const sessionDate = new Date(session.scheduledAt)
+    const now = new Date()
+    const hoursUntil = (sessionDate.getTime() - now.getTime()) / (1000 * 60 * 60)
+    return hoursUntil > 0 && hoursUntil <= 24
+  })
+
+  const handleProfileSubmit = async (event) => {
+    event.preventDefault()
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      const updatedUser = await updateProfile(currentUser.id, profileForm)
+      onUserUpdated(updatedUser)
+      setSuccessMessage('Profile updated.')
+    } catch (error) {
+      setErrorMessage(error.message)
+    }
+  }
 
   return (
     <section className="page stack">
@@ -46,6 +80,7 @@ function DashboardPage({ currentUser, onLogout }) {
       </header>
 
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
+  {successMessage ? <div className="success-banner">{successMessage}</div> : null}
 
       <section className="stats-grid">
         <article className="stat-tile">
@@ -57,7 +92,7 @@ function DashboardPage({ currentUser, onLogout }) {
           <span className="meta">{currentUser.role === 'tutor' ? 'Students enrolled' : 'Available sessions'}</span>
         </article>
         <article className="stat-tile">
-          <strong>{notifications.length || availableTutorCount}</strong>
+          <strong>{currentUser.role === 'tutor' ? notifications.length : availableTutorCount}</strong>
           <span className="meta">{currentUser.role === 'tutor' ? 'Recent alerts' : 'Available tutors'}</span>
         </article>
       </section>
@@ -88,6 +123,30 @@ function DashboardPage({ currentUser, onLogout }) {
               : 'Browse tutors, book upcoming sessions, and join session chats.'}
           </p>
           <p className="meta">Next milestones attach live session, booking, and review data to this dashboard.</p>
+        </article>
+
+        <article className="card stack">
+          <h2>Profile</h2>
+          <form className="form-stack" onSubmit={handleProfileSubmit}>
+            <input className="input" value={profileForm.name} onChange={(event) => setProfileForm((currentForm) => ({ ...currentForm, name: event.target.value }))} />
+            <input className="input" placeholder="Subjects, comma separated" value={profileForm.subjects} onChange={(event) => setProfileForm((currentForm) => ({ ...currentForm, subjects: event.target.value }))} />
+            <textarea className="textarea" placeholder="Bio" value={profileForm.bio} onChange={(event) => setProfileForm((currentForm) => ({ ...currentForm, bio: event.target.value }))} />
+            <button className="button" type="submit">Save profile</button>
+          </form>
+        </article>
+
+        <article className="card stack">
+          <h2>Reminders</h2>
+          {reminderItems.length === 0 ? <p>No sessions in the next 24 hours.</p> : null}
+          {reminderItems.map((session) => (
+            <div className="row-start" key={session.id}>
+              <div className="stack">
+                <p>{session.subject}</p>
+                <p className="meta">{new Date(session.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+              </div>
+              <Link className="link-button" to={`/sessions/${session.id}`}>Open</Link>
+            </div>
+          ))}
         </article>
 
         <article className="card stack">

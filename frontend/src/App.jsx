@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import MobileFrame from './components/MobileFrame.jsx'
@@ -27,8 +28,17 @@ function PublicRoute({ user, children }) {
 
 function App() {
   const [currentUser, setCurrentUser] = useLocalStorage('tutorflow-user', null)
+  const [theme, setTheme] = useLocalStorage('tutorflow-theme', 'light')
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   const handleAuthSuccess = (user) => {
+    setCurrentUser(user)
+  }
+
+  const handleUserUpdated = (user) => {
     setCurrentUser(user)
   }
 
@@ -38,6 +48,14 @@ function App() {
 
   return (
     <MobileFrame>
+      <button
+        className="theme-toggle"
+        type="button"
+        onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+      >
+        {theme === 'light' ? 'Dark mode' : 'Light mode'}
+      </button>
+
       <Routes>
         <Route
           path="/login"
@@ -59,7 +77,7 @@ function App() {
           path="/dashboard"
           element={(
             <ProtectedRoute user={currentUser}>
-              <DashboardPage currentUser={currentUser} onLogout={handleLogout} />
+              <DashboardPage currentUser={currentUser} onLogout={handleLogout} onUserUpdated={handleUserUpdated} />
             </ProtectedRoute>
           )}
         />

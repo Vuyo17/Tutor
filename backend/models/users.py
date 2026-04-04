@@ -76,3 +76,23 @@ def create_user(payload):
     users.append(user)
     write_json('users', users)
     return user
+
+
+def update_user_profile(user_id, payload):
+    users = list_users()
+    updated_user = None
+
+    for user in users:
+        if user.get('id') != user_id:
+            continue
+
+        user['name'] = payload.get('name', user['name']).strip() or user['name']
+        user['bio'] = payload.get('bio', user.get('bio', '')).strip()
+        user['subjects'] = normalize_subjects(payload.get('subjects', user.get('subjects', [])))
+        updated_user = user
+        break
+
+    if updated_user:
+        write_json('users', users)
+
+    return updated_user

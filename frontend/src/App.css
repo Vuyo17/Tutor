@@ -8,8 +8,8 @@
   width: min(100%, 460px);
   min-height: 100svh;
   margin: 0 auto;
-  background: linear-gradient(180deg, rgba(255, 247, 232, 0.94), rgba(255, 255, 255, 0.98));
-  border-inline: 1px solid rgba(15, 23, 42, 0.08);
+  background: var(--surface-strong);
+  border-inline: 1px solid var(--border-soft);
   box-shadow: 0 24px 90px rgba(15, 23, 42, 0.18);
   position: relative;
   overflow: hidden;
@@ -28,7 +28,7 @@
 .page {
   position: relative;
   z-index: 1;
-  padding: 24px 20px 92px;
+  padding: 76px 20px 92px;
 }
 
 .page-header {
@@ -42,7 +42,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #c2410c;
+  color: var(--accent-dark);
   font-weight: 700;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .page-header p {
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .card-grid {
@@ -61,9 +61,9 @@
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--surface);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-soft);
   border-radius: 24px;
   padding: 18px;
   box-shadow: 0 18px 38px rgba(148, 163, 184, 0.18);
@@ -75,7 +75,7 @@
 }
 
 .card p {
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .button,
@@ -99,11 +99,11 @@
 
 .button {
   color: #fff;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
 }
 
 .button-secondary {
-  color: #0f172a;
+  color: var(--text-primary);
   background: rgba(15, 23, 42, 0.08);
 }
 
@@ -112,7 +112,8 @@
 .textarea {
   border: 1px solid rgba(148, 163, 184, 0.35);
   padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--surface-strong);
+  color: var(--text-primary);
 }
 
 .textarea {
@@ -137,7 +138,7 @@
   gap: 8px;
   padding: 10px;
   border-radius: 24px;
-  background: rgba(15, 23, 42, 0.92);
+  background: var(--nav-bg);
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
 }
 
@@ -165,8 +166,8 @@
 .badge {
   padding: 8px 12px;
   border-radius: 999px;
-  background: rgba(249, 115, 22, 0.12);
-  color: #c2410c;
+  background: var(--tag-bg);
+  color: var(--accent-dark);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -188,7 +189,7 @@
 .link-button {
   border: 0;
   background: transparent;
-  color: #ea580c;
+  color: var(--accent-dark);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -196,28 +197,28 @@
 }
 
 .meta {
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.92rem;
 }
 
 .error-banner {
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(220, 38, 38, 0.1);
-  color: #b91c1c;
+  background: var(--danger-bg);
+  color: var(--danger-text);
   font-size: 0.92rem;
 }
 
 .helper-text {
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 0.88rem;
 }
 
 .success-banner {
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(22, 163, 74, 0.12);
-  color: #15803d;
+  background: var(--success-bg);
+  color: var(--success-text);
   font-size: 0.92rem;
 }
 
@@ -247,8 +248,8 @@
 .tutor-card {
   border-radius: 22px;
   padding: 18px;
-  background: rgba(255, 255, 255, 0.66);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: var(--surface-soft);
+  border: 1px solid var(--border-soft);
 }
 
 .chat-thread {
@@ -275,13 +276,28 @@
 .stat-tile {
   padding: 16px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: var(--surface-soft);
+  border: 1px solid var(--border-soft);
 }
 
 .stat-tile strong {
   display: block;
   font-size: 1.4rem;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 3;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
 }
 
 @media (min-width: 420px) {
