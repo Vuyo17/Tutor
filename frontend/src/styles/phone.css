@@ -3,6 +3,21 @@
     border-inline: 0;
   }
 
+  .studio-actions,
+  .studio-option-row {
+    flex-direction: column;
+  }
+
+  .live-room-rail__button {
+    min-width: 132px;
+  }
+
+  .studio-chip,
+  .studio-choice,
+  .studio-swatch {
+    width: 100%;
+  }
+
   .bottom-nav {
     left: 12px;
     right: 12px;
@@ -17,6 +32,10 @@
 
   .button-group,
   .live-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-config-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

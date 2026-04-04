@@ -10,6 +10,19 @@ import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whit
 const BOARD_SYNC_INTERVAL_MS = 250
 const BOARD_SAVE_THROTTLE_MS = 120
 
+const CONTEXT_TABS = {
+  chat: 'Chat',
+  activity: 'Activity',
+  notes: 'Notes',
+}
+
+const RAIL_SECTIONS = {
+  overview: 'Overview',
+  participants: 'Participants',
+  resources: 'Resources',
+  settings: 'Settings',
+}
+
 const ROOM_THEMES = {
   cobalt: {
     label: 'Cobalt',
@@ -95,6 +108,8 @@ function LiveSessionPage({ currentUser }) {
     false,
   )
   const [session, setSession] = useState(null)
+  const [activeRailSection, setActiveRailSection] = useState('overview')
+  const [activeContextTab, setActiveContextTab] = useState('chat')
   const [liveStatus, setLiveStatus] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [boardScene, setBoardScene] = useState(emptyBoardScene)
@@ -114,7 +129,7 @@ function LiveSessionPage({ currentUser }) {
     ...roomPreferences,
   }
 
-  const themeConfig = ROOM_THEMES[resolvedRoomPreferences.theme] || ROOM_THEMES.sunrise
+  const themeConfig = ROOM_THEMES[resolvedRoomPreferences.theme] || ROOM_THEMES.slate
   const surfaceConfig = BOARD_SURFACES[resolvedRoomPreferences.boardSurface] || BOARD_SURFACES.paper
   const roomStyle = {
     '--room-accent': themeConfig.accent,
@@ -308,146 +323,138 @@ function LiveSessionPage({ currentUser }) {
   const shouldRenderChatPane = resolvedRoomPreferences.showChat
   const shouldShowOverview = resolvedRoomPreferences.showOverview
   const chatPaneClassName = `card stack live-chat-panel live-chat-panel--studio ${isChatPaneOpen ? 'is-open' : 'is-closed'}`
+  const roomStatusLabel = liveStatus?.status === 'live' ? 'Active' : 'Standby'
 
   return (
     <section className="page stack live-session-page live-session-studio" style={roomStyle}>
-      <header className="page-header">
-        <span className="eyebrow">Live session</span>
-        <h1>Session room</h1>
-        <p>Shared tutoring space for the booked tutor and student.</p>
+      <header className="live-room-topbar">
+        <div className="live-room-topbar__titleblock">
+          <span className="eyebrow">Session room</span>
+          <h1>{session?.subject || 'Session workspace'}</h1>
+          <p>{session ? `${session.tutor?.name || 'Tutor'} · ${formatSessionTime(session.scheduledAt)}` : 'Preparing workspace'}</p>
+        </div>
+        <div className="live-room-topbar__status">
+          <span className={`role-pill ${liveStatus?.status === 'live' ? 'live-pill' : ''}`}>{roomStatusLabel}</span>
+          <button className="button-secondary studio-chip" type="button" onClick={() => updateRoomPreference('showCustomizer', !roomPreferences.showCustomizer)}>
+            {resolvedRoomPreferences.showCustomizer ? 'Hide controls' : 'Show controls'}
+          </button>
+          <button className="button-secondary studio-chip" type="button" onClick={resetRoomPreferences}>
+            Reset room
+          </button>
+          <Link className="button-secondary studio-chip" to={`/sessions/${sessionId}`}>Leave room</Link>
+        </div>
       </header>
 
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
 
-      <div className="card live-room-toolbar">
-        <div className="row-start">
-          <div className="stack">
-            <span className="eyebrow">Workspace</span>
-            <h2>Session studio</h2>
-            <p>Switch layouts, hide panels, and shape the room to fit how you teach or learn.</p>
-          </div>
-          <div className="studio-actions">
-            {shouldShowChatTools ? (
-              <button className="button-secondary studio-chip" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
-                {isChatPaneOpen ? 'Hide chat' : 'Open chat'}
-              </button>
-            ) : null}
-            <button className="button-secondary studio-chip" type="button" onClick={() => updateRoomPreference('showCustomizer', !roomPreferences.showCustomizer)}>
-              {resolvedRoomPreferences.showCustomizer ? 'Hide controls' : 'Show controls'}
+      <div className="live-room-shell">
+        <aside className="live-room-rail">
+          {Object.entries(RAIL_SECTIONS).map(([key, label]) => (
+            <button
+              className={`live-room-rail__button ${activeRailSection === key ? 'active' : ''}`}
+              key={key}
+              type="button"
+              onClick={() => setActiveRailSection(key)}
+            >
+              {label}
             </button>
-            <button className="button-secondary studio-chip" type="button" onClick={resetRoomPreferences}>
-              Reset room
-            </button>
-          </div>
-        </div>
+          ))}
+        </aside>
 
-        {resolvedRoomPreferences.showCustomizer ? (
-          <div className="studio-config-grid">
-            <section className="studio-config-card stack">
-              <h3>Panels</h3>
-              <label className="studio-toggle">
-                <input type="checkbox" checked={resolvedRoomPreferences.showOverview} onChange={(event) => updateRoomPreference('showOverview', event.target.checked)} />
-                <span>Show session overview</span>
-              </label>
-              <label className="studio-toggle">
-                <input type="checkbox" checked={resolvedRoomPreferences.showChat} onChange={(event) => updateRoomPreference('showChat', event.target.checked)} />
-                <span>Allow chat side pane</span>
-              </label>
-            </section>
+        <div className="live-room-workarea">
+          {resolvedRoomPreferences.showCustomizer ? (
+            <div className="card live-room-toolbar">
+              <div className="studio-config-grid">
+                <section className="studio-config-card stack">
+                  <h3>Panels</h3>
+                  <label className="studio-toggle">
+                    <input type="checkbox" checked={resolvedRoomPreferences.showOverview} onChange={(event) => updateRoomPreference('showOverview', event.target.checked)} />
+                    <span>Show overview strip</span>
+                  </label>
+                  <label className="studio-toggle">
+                    <input type="checkbox" checked={resolvedRoomPreferences.showChat} onChange={(event) => updateRoomPreference('showChat', event.target.checked)} />
+                    <span>Enable context panel</span>
+                  </label>
+                </section>
 
-            <section className="studio-config-card stack">
-              <h3>Layout</h3>
-              <div className="studio-option-row">
-                {Object.entries(ROOM_LAYOUTS).map(([key, label]) => (
-                  <button
-                    className={`studio-choice ${resolvedRoomPreferences.layout === key ? 'active' : ''}`}
-                    key={key}
-                    type="button"
-                    onClick={() => updateRoomPreference('layout', key)}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <section className="studio-config-card stack">
+                  <h3>Layout</h3>
+                  <div className="studio-option-row">
+                    {Object.entries(ROOM_LAYOUTS).map(([key, label]) => (
+                      <button
+                        className={`studio-choice ${resolvedRoomPreferences.layout === key ? 'active' : ''}`}
+                        key={key}
+                        type="button"
+                        onClick={() => updateRoomPreference('layout', key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="studio-config-card stack">
+                  <h3>Color mood</h3>
+                  <div className="studio-option-row">
+                    {Object.entries(ROOM_THEMES).map(([key, config]) => (
+                      <button
+                        className={`studio-swatch ${resolvedRoomPreferences.theme === key ? 'active' : ''}`}
+                        key={key}
+                        style={{ '--swatch-color': config.accent }}
+                        type="button"
+                        onClick={() => updateRoomPreference('theme', key)}
+                      >
+                        <span className="studio-swatch-dot" />
+                        {config.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="studio-config-card stack">
+                  <h3>Board surface</h3>
+                  <div className="studio-option-row">
+                    {Object.entries(BOARD_SURFACES).map(([key, config]) => (
+                      <button
+                        className={`studio-choice ${resolvedRoomPreferences.boardSurface === key ? 'active' : ''}`}
+                        key={key}
+                        type="button"
+                        onClick={() => updateRoomPreference('boardSurface', key)}
+                      >
+                        {config.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </div>
-            </section>
-
-            <section className="studio-config-card stack">
-              <h3>Color mood</h3>
-              <div className="studio-option-row">
-                {Object.entries(ROOM_THEMES).map(([key, config]) => (
-                  <button
-                    className={`studio-swatch ${resolvedRoomPreferences.theme === key ? 'active' : ''}`}
-                    key={key}
-                    style={{ '--swatch-color': config.accent }}
-                    type="button"
-                    onClick={() => updateRoomPreference('theme', key)}
-                  >
-                    <span className="studio-swatch-dot" />
-                    {config.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="studio-config-card stack">
-              <h3>Board surface</h3>
-              <div className="studio-option-row">
-                {Object.entries(BOARD_SURFACES).map(([key, config]) => (
-                  <button
-                    className={`studio-choice ${resolvedRoomPreferences.boardSurface === key ? 'active' : ''}`}
-                    key={key}
-                    type="button"
-                    onClick={() => updateRoomPreference('boardSurface', key)}
-                  >
-                    {config.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        ) : null}
-      </div>
-
-      {session && shouldShowOverview ? (
-        <div className="card stack live-session-overview">
-          <div className="row-start">
-            <div className="stack">
-              <span className="badge">{session.subject}</span>
-              <h2>{session.tutor?.name || 'Live session'}</h2>
-              <p className="meta">{formatSessionTime(session.scheduledAt)} · {session.durationMinutes} mins</p>
             </div>
-            <span className={`role-pill ${liveStatus?.status === 'live' ? 'live-pill' : ''}`}>
-              {liveStatus?.status === 'live' ? 'Live' : 'Scheduled'}
-            </span>
-          </div>
-          <p>{session.description}</p>
-          {session.booking ? (
-            <div className="live-overview-grid">
+          ) : null}
+
+          {session && shouldShowOverview ? (
+            <div className="live-room-overview-strip">
               <div className="participant-chip">
                 <strong>Tutor</strong>
                 <span>{session.tutor?.name}</span>
               </div>
               <div className="participant-chip">
                 <strong>Student</strong>
-                <span>{session.booking.studentName}</span>
+                <span>{session.booking?.studentName || 'Waiting'}</span>
               </div>
               <div className="participant-chip">
                 <strong>Board sync</strong>
                 <span>{boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : 'Waiting'}</span>
               </div>
             </div>
-          ) : null}
-        </div>
-      ) : session ? null : (
-        <div className="card"><p>Loading room...</p></div>
-      )}
+          ) : session ? null : (
+            <div className="card"><p>Loading room...</p></div>
+          )}
 
-      <div className={layoutClassName}>
-        <section className="card stack live-board-panel live-board-panel--studio">
+          <div className={layoutClassName}>
+            <section className="card stack live-board-panel live-board-panel--studio">
           {shouldShowChatTools ? (
             <div className="live-pane-toggle-row">
               <button className="button-secondary live-pane-toggle" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
-                {isChatPaneOpen ? 'Close chat pane' : 'Open chat pane'}
+                {isChatPaneOpen ? 'Close panel' : 'Open panel'}
               </button>
             </div>
           ) : null}
@@ -470,21 +477,66 @@ function LiveSessionPage({ currentUser }) {
               </p>
             </div>
           )}
-        </section>
+            </section>
 
-        {shouldRenderChatPane ? (
-          <aside className={chatPaneClassName}>
-          <h2>Session chat</h2>
-          {boardMeta?.updatedAt ? (
-            <p className="meta">Whiteboard synced {new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' })}</p>
-          ) : null}
-          <button className="link-button live-chat-close" type="button" onClick={() => setIsChatPaneOpen(false)}>
-            Close chat
-          </button>
-          <SessionChatPanel currentUser={currentUser} sessionId={sessionId} />
-          <Link className="link-button" to={`/sessions/${sessionId}`}>Back to session details</Link>
-          </aside>
-        ) : null}
+            {shouldRenderChatPane ? (
+              <aside className={chatPaneClassName}>
+                <div className="live-context-panel__tabs">
+                  {Object.entries(CONTEXT_TABS).map(([key, label]) => (
+                    <button
+                      className={`live-context-panel__tab ${activeContextTab === key ? 'active' : ''}`}
+                      key={key}
+                      type="button"
+                      onClick={() => setActiveContextTab(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {activeContextTab === 'chat' ? (
+                  <>
+                    <h2>Session chat</h2>
+                    {boardMeta?.updatedAt ? (
+                      <p className="meta">Whiteboard synced {new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' })}</p>
+                    ) : null}
+                    <button className="link-button live-chat-close" type="button" onClick={() => setIsChatPaneOpen(false)}>
+                      Close panel
+                    </button>
+                    <SessionChatPanel currentUser={currentUser} sessionId={sessionId} />
+                  </>
+                ) : null}
+
+                {activeContextTab === 'activity' ? (
+                  <div className="live-context-panel__body stack">
+                    <h2>Activity</h2>
+                    <div className="participant-chip">
+                      <strong>Status</strong>
+                      <span>{roomStatusLabel}</span>
+                    </div>
+                    <div className="participant-chip">
+                      <strong>Focus</strong>
+                      <span>{RAIL_SECTIONS[activeRailSection]}</span>
+                    </div>
+                    <div className="participant-chip">
+                      <strong>Updated</strong>
+                      <span>{boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : 'No board changes yet'}</span>
+                    </div>
+                  </div>
+                ) : null}
+
+                {activeContextTab === 'notes' ? (
+                  <div className="live-context-panel__body stack">
+                    <h2>Notes</h2>
+                    <p className="meta">A dedicated notes surface will be added in the next pass.</p>
+                  </div>
+                ) : null}
+
+                <Link className="link-button" to={`/sessions/${sessionId}`}>Back to session details</Link>
+              </aside>
+            ) : null}
+          </div>
+        </div>
       </div>
     </section>
   )
