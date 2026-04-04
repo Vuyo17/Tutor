@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
 
 function formatSessionTime(value) {
@@ -15,6 +16,7 @@ function LiveSessionPage({ currentUser }) {
   const [session, setSession] = useState(null)
   const [liveStatus, setLiveStatus] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
+  const [boardScene, setBoardScene] = useState(null)
 
   useEffect(() => {
     let intervalId
@@ -76,23 +78,25 @@ function LiveSessionPage({ currentUser }) {
 
       <div className="live-session-layout">
         <section className="card stack live-board-panel">
-          <div className="row-start">
-            <div className="stack">
-              <h2>Whiteboard</h2>
-              <p>Main collaboration area for the tutoring session.</p>
-            </div>
-            <span className="role-pill">{currentUser.role}</span>
-          </div>
-          <div className="live-panel-placeholder">
-            <strong>{liveStatus?.status === 'live' ? 'Whiteboard loading next' : 'Waiting for session start'}</strong>
-            <p>
-              {liveStatus?.status === 'live'
-                ? 'The shared board will appear here in the next step.'
-                : currentUser.role === 'tutor'
+          {liveStatus?.status === 'live' ? (
+            <LiveWhiteboard
+              canEdit={currentUser.role === 'tutor'}
+              isLive={liveStatus?.status === 'live'}
+              onClearBoard={() => setBoardScene({ elements: [], appState: { viewBackgroundColor: '#ffffff' } })}
+              onSceneChange={setBoardScene}
+              sceneData={boardScene}
+              theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
+            />
+          ) : (
+            <div className="live-panel-placeholder">
+              <strong>Waiting for session start</strong>
+              <p>
+                {currentUser.role === 'tutor'
                   ? 'Start the session from the details page to unlock the live workspace.'
                   : 'Your tutor needs to start the session before the whiteboard becomes active.'}
-            </p>
-          </div>
+              </p>
+            </div>
+          )}
         </section>
 
         <aside className="card stack live-chat-panel">
