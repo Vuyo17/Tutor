@@ -475,16 +475,177 @@
 
 .live-board-panel--studio,
 .live-chat-panel--studio,
-.live-room-toolbar {
+.live-room-toolbar,
+.live-settings-panel {
   border-color: color-mix(in srgb, var(--room-accent) 18%, var(--border-soft));
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
-.live-room-toolbar {
+.live-room-toolbar,
+.live-settings-panel {
   position: relative;
   overflow: hidden;
   background: var(--surface);
   border-radius: 16px;
+}
+
+.live-settings-panel {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+}
+
+.live-settings-panel__header,
+.live-settings-panel__actions,
+.live-settings-panel__summary,
+.live-settings-panel__grid,
+.live-settings-choice,
+.live-settings-swatch,
+.live-settings-toggle {
+  display: grid;
+}
+
+.live-settings-panel__header {
+  gap: 14px;
+  align-items: start;
+}
+
+.live-settings-panel__titleblock {
+  display: grid;
+  gap: 6px;
+}
+
+.live-settings-panel__titleblock h2,
+.live-settings-panel__titleblock p,
+.live-settings-section__header h3,
+.live-settings-section__header p {
+  margin: 0;
+}
+
+.live-settings-panel__actions {
+  gap: 10px;
+}
+
+.live-settings-panel__summary {
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.live-settings-panel__pill {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--room-accent) 16%, var(--border-soft));
+  background: color-mix(in srgb, var(--surface-strong) 92%, var(--room-accent-soft));
+}
+
+.live-settings-panel__pill strong {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--room-accent);
+}
+
+.live-settings-panel__grid {
+  gap: 14px;
+}
+
+.live-settings-section {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface-strong);
+  border: 1px solid color-mix(in srgb, var(--room-accent) 14%, transparent);
+}
+
+.live-settings-section__header {
+  display: grid;
+  gap: 6px;
+}
+
+.live-settings-choice-group,
+.live-settings-swatch-group {
+  display: grid;
+  gap: 10px;
+}
+
+.live-settings-choice {
+  gap: 6px;
+  text-align: left;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.live-settings-choice strong,
+.live-settings-swatch__meta strong {
+  font-size: 0.96rem;
+}
+
+.live-settings-choice span,
+.live-settings-swatch__meta span,
+.live-settings-toggle span,
+.live-settings-section__header p {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.live-settings-choice.active,
+.live-settings-swatch.active {
+  border-color: color-mix(in srgb, var(--room-accent) 54%, transparent);
+  background: color-mix(in srgb, var(--room-accent-soft) 40%, var(--surface));
+}
+
+.live-settings-swatch {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 12px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.live-settings-swatch__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--swatch-color);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--swatch-color) 18%, transparent);
+}
+
+.live-settings-swatch__meta {
+  display: grid;
+  gap: 2px;
+}
+
+.live-settings-toggle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.live-settings-toggle div {
+  display: grid;
+  gap: 4px;
+}
+
+.live-settings-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--room-accent);
 }
 
 .live-context-panel__tabs {
@@ -660,6 +821,14 @@
 
   .live-room-rail__button {
     justify-content: center;
+  }
+
+  .live-settings-panel__summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .live-settings-toggle {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

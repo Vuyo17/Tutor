@@ -114,6 +114,31 @@ function formatSessionTime(value) {
   })
 }
 
+function getSettingsSummary(preferences) {
+  return [
+    {
+      key: 'layout',
+      label: 'Layout',
+      value: ROOM_LAYOUTS[preferences.layout],
+    },
+    {
+      key: 'theme',
+      label: 'Theme',
+      value: ROOM_THEMES[preferences.theme]?.label || ROOM_THEMES.slate.label,
+    },
+    {
+      key: 'surface',
+      label: 'Surface',
+      value: BOARD_SURFACES[preferences.boardSurface]?.label || BOARD_SURFACES.canvas.label,
+    },
+    {
+      key: 'panel',
+      label: 'Context panel',
+      value: preferences.showChat ? 'Enabled' : 'Hidden',
+    },
+  ]
+}
+
 function LiveSessionPage({ currentUser }) {
   const { sessionId } = useParams()
   const [roomPreferences, setRoomPreferences] = useLocalStorage(
@@ -342,6 +367,15 @@ function LiveSessionPage({ currentUser }) {
   const chatPaneClassName = `card stack live-chat-panel live-chat-panel--studio ${isChatPaneOpen ? 'is-open' : 'is-closed'}`
   const roomStatusLabel = liveStatus?.status === 'live' ? 'Active' : 'Standby'
   const ToggleContextPanelIcon = isChatPaneOpen ? PanelRightClose : PanelRightOpen
+  const settingsSummary = getSettingsSummary(resolvedRoomPreferences)
+
+  const handleRailSectionSelect = (sectionKey) => {
+    setActiveRailSection(sectionKey)
+
+    if (sectionKey === 'settings' && !resolvedRoomPreferences.showCustomizer) {
+      updateRoomPreference('showCustomizer', true)
+    }
+  }
 
   return (
     <section className="page stack live-session-page live-session-studio" style={roomStyle}>
@@ -380,7 +414,7 @@ function LiveSessionPage({ currentUser }) {
               className={`live-room-rail__button ${activeRailSection === key ? 'active' : ''}`}
               key={key}
               type="button"
-              onClick={() => setActiveRailSection(key)}
+              onClick={() => handleRailSectionSelect(key)}
               title={label}
             >
               <Icon aria-hidden="true" size={18} strokeWidth={2} />
@@ -391,71 +425,125 @@ function LiveSessionPage({ currentUser }) {
 
         <div className="live-room-workarea">
           {resolvedRoomPreferences.showCustomizer ? (
-            <div className="card live-room-toolbar">
-              <div className="studio-config-grid">
-                <section className="studio-config-card stack">
-                  <h3>Panels</h3>
-                  <label className="studio-toggle">
+            <section className="card live-settings-panel">
+              <div className="live-settings-panel__header">
+                <div className="live-settings-panel__titleblock">
+                  <span className="eyebrow">Workspace settings</span>
+                  <h2>Room configuration</h2>
+                  <p>Adjust the workspace structure without leaving the session.</p>
+                </div>
+                <div className="live-settings-panel__actions">
+                  <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={resetRoomPreferences}>
+                    <RotateCcw size={16} strokeWidth={2} />
+                    Reset
+                  </button>
+                  <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={() => updateRoomPreference('showCustomizer', false)}>
+                    <PanelRightClose size={16} strokeWidth={2} />
+                    Close panel
+                  </button>
+                </div>
+              </div>
+
+              <div className="live-settings-panel__summary">
+                {settingsSummary.map((item) => (
+                  <div className="live-settings-panel__pill" key={item.key}>
+                    <strong>{item.label}</strong>
+                    <span>{item.value}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="live-settings-panel__grid">
+                <section className="live-settings-section stack">
+                  <div className="live-settings-section__header">
+                    <span className="eyebrow">Panels</span>
+                    <h3>Workspace visibility</h3>
+                    <p>Show only the information surfaces needed for the session.</p>
+                  </div>
+                  <label className="live-settings-toggle">
+                    <div>
+                      <strong>Overview strip</strong>
+                      <span>Show tutor, student, and sync details above the board.</span>
+                    </div>
                     <input type="checkbox" checked={resolvedRoomPreferences.showOverview} onChange={(event) => updateRoomPreference('showOverview', event.target.checked)} />
-                    <span>Show overview strip</span>
                   </label>
-                  <label className="studio-toggle">
+                  <label className="live-settings-toggle">
+                    <div>
+                      <strong>Context panel</strong>
+                      <span>Allow chat, activity, and notes in the right-side panel.</span>
+                    </div>
                     <input type="checkbox" checked={resolvedRoomPreferences.showChat} onChange={(event) => updateRoomPreference('showChat', event.target.checked)} />
-                    <span>Enable context panel</span>
                   </label>
                 </section>
 
-                <section className="studio-config-card stack">
-                  <h3>Layout</h3>
-                  <div className="studio-option-row">
+                <section className="live-settings-section stack">
+                  <div className="live-settings-section__header">
+                    <span className="eyebrow">Layout</span>
+                    <h3>Canvas posture</h3>
+                    <p>Control how aggressively the whiteboard dominates the workspace.</p>
+                  </div>
+                  <div className="live-settings-choice-group">
                     {Object.entries(ROOM_LAYOUTS).map(([key, label]) => (
                       <button
-                        className={`studio-choice ${resolvedRoomPreferences.layout === key ? 'active' : ''}`}
+                        className={`live-settings-choice ${resolvedRoomPreferences.layout === key ? 'active' : ''}`}
                         key={key}
                         type="button"
                         onClick={() => updateRoomPreference('layout', key)}
                       >
-                        {label}
+                        <strong>{label}</strong>
+                        <span>{key === 'focus' ? 'Board-first layout' : key === 'split' ? 'Balanced board and panel' : 'Vertical reading flow'}</span>
                       </button>
                     ))}
                   </div>
                 </section>
 
-                <section className="studio-config-card stack">
-                  <h3>Color mood</h3>
-                  <div className="studio-option-row">
+                <section className="live-settings-section stack">
+                  <div className="live-settings-section__header">
+                    <span className="eyebrow">Theme</span>
+                    <h3>Color system</h3>
+                    <p>Use restrained accent palettes that fit the workspace shell.</p>
+                  </div>
+                  <div className="live-settings-swatch-group">
                     {Object.entries(ROOM_THEMES).map(([key, config]) => (
                       <button
-                        className={`studio-swatch ${resolvedRoomPreferences.theme === key ? 'active' : ''}`}
+                        className={`live-settings-swatch ${resolvedRoomPreferences.theme === key ? 'active' : ''}`}
                         key={key}
                         style={{ '--swatch-color': config.accent }}
                         type="button"
                         onClick={() => updateRoomPreference('theme', key)}
                       >
-                        <span className="studio-swatch-dot" />
-                        {config.label}
+                        <span className="live-settings-swatch__dot" />
+                        <span className="live-settings-swatch__meta">
+                          <strong>{config.label}</strong>
+                          <span>{config.accent}</span>
+                        </span>
                       </button>
                     ))}
                   </div>
                 </section>
 
-                <section className="studio-config-card stack">
-                  <h3>Board surface</h3>
-                  <div className="studio-option-row">
+                <section className="live-settings-section stack">
+                  <div className="live-settings-section__header">
+                    <span className="eyebrow">Surface</span>
+                    <h3>Board material</h3>
+                    <p>Set the board surface to match the session tone and contrast.</p>
+                  </div>
+                  <div className="live-settings-choice-group live-settings-choice-group--compact">
                     {Object.entries(BOARD_SURFACES).map(([key, config]) => (
                       <button
-                        className={`studio-choice ${resolvedRoomPreferences.boardSurface === key ? 'active' : ''}`}
+                        className={`live-settings-choice ${resolvedRoomPreferences.boardSurface === key ? 'active' : ''}`}
                         key={key}
                         type="button"
                         onClick={() => updateRoomPreference('boardSurface', key)}
                       >
-                        {config.label}
+                        <strong>{config.label}</strong>
+                        <span>{config.boardBackground}</span>
                       </button>
                     ))}
                   </div>
                 </section>
               </div>
-            </div>
+            </section>
           ) : null}
 
           {session && shouldShowOverview ? (

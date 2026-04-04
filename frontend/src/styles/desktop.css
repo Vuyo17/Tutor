@@ -23,10 +23,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .studio-config-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .stats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -90,8 +86,22 @@
   }
 
   .live-room-toolbar,
-  .live-room-overview-strip {
+  .live-room-overview-strip,
+  .live-settings-panel {
     max-width: 1120px;
+  }
+
+  .live-settings-panel__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .live-settings-panel__actions {
+    grid-auto-flow: column;
+    align-items: start;
+  }
+
+  .live-settings-panel__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .live-board-panel--studio {

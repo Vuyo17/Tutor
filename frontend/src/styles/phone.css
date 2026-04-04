@@ -35,7 +35,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .studio-config-grid {
+  .live-settings-panel {
+    padding: 16px;
+  }
+
+  .live-settings-panel__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .live-settings-panel__grid,
+  .live-settings-choice-group,
+  .live-settings-swatch-group,
+  .live-settings-choice-group--compact {
     grid-template-columns: minmax(0, 1fr);
   }
 }
