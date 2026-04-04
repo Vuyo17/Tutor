@@ -19,6 +19,20 @@ export async function getSessionById(sessionId) {
   return response.session
 }
 
+export async function getLiveSessionStatus(sessionId, userId) {
+  const response = await apiRequest(`/sessions/${sessionId}/status?userId=${userId}`)
+  return response.status
+}
+
+export async function startLiveSession(sessionId, actorId) {
+  const response = await apiRequest(`/sessions/${sessionId}/start`, {
+    method: 'POST',
+    body: JSON.stringify({ actorId }),
+  })
+
+  return response
+}
+
 export async function createSession(payload) {
   const response = await apiRequest('/sessions', {
     method: 'POST',

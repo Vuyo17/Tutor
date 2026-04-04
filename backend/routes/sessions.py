@@ -4,8 +4,11 @@ from models.sessions import (
     create_session,
     delete_session,
     get_session_by_id,
+    get_live_session_status,
+    is_session_participant,
     list_sessions,
     serialize_session,
+    start_live_session,
     update_session,
     validate_session_payload,
 )
@@ -54,6 +57,40 @@ def get_session(session_id):
         return jsonify({'error': 'Session not found.'}), 404
 
     return jsonify({'session': serialize_session(session)})
+
+
+@sessions_blueprint.post('/sessions/<session_id>/start')
+def start_session(session_id):
+    payload = request.get_json(silent=True) or {}
+    actor_id = payload.get('actorId', '').strip()
+    existing_session = get_session_by_id(session_id)
+
+    if not existing_session:
+        return jsonify({'error': 'Session not found.'}), 404
+
+    updated_session, error_message = start_live_session(session_id, actor_id)
+    if error_message:
+        status_code = 403 if 'Only the tutor' in error_message else 400
+        return jsonify({'error': error_message}), status_code
+
+    return jsonify({
+        'session': serialize_session(updated_session),
+        'status': get_live_session_status(updated_session, actor_id),
+    })
+
+
+@sessions_blueprint.get('/sessions/<session_id>/status')
+def get_session_status(session_id):
+    user_id = request.args.get('userId', '').strip()
+    session = get_session_by_id(session_id)
+
+    if not session:
+        return jsonify({'error': 'Session not found.'}), 404
+
+    if not is_session_participant(session, user_id):
+        return jsonify({'error': 'Only booked participants can access live session status.'}), 403
+
+    return jsonify({'status': get_live_session_status(session, user_id)})
 
 
 @sessions_blueprint.post('/sessions')
