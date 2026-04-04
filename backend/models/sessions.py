@@ -85,6 +85,8 @@ def delete_session(session_id):
 
 def serialize_session(session):
     tutor = find_user_by_id(session['tutorId'])
+    booking = next((entry for entry in read_json('bookings') if entry.get('sessionId') == session['id']), None)
+    booked_student = find_user_by_id(booking['studentId']) if booking else None
     return {
         'id': session['id'],
         'tutorId': session['tutorId'],
@@ -99,6 +101,11 @@ def serialize_session(session):
             'subjects': tutor.get('subjects', []),
             'bio': tutor.get('bio', ''),
         } if tutor else None,
+        'booking': {
+            'id': booking['id'],
+            'studentId': booking['studentId'],
+            'studentName': booked_student['name'] if booked_student else 'Booked student',
+        } if booking else None,
     }
 
 

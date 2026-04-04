@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import { bookSession } from '../services/bookings.js'
 import { getSessionById } from '../services/sessions.js'
 
 function formatSessionTime(value) {
@@ -14,6 +15,8 @@ function SessionDetailsPage({ currentUser }) {
   const { sessionId } = useParams()
   const [session, setSession] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const [isBooking, setIsBooking] = useState(false)
 
   useEffect(() => {
     const loadSession = async () => {
@@ -28,6 +31,28 @@ function SessionDetailsPage({ currentUser }) {
     loadSession()
   }, [sessionId])
 
+  const handleBooking = async () => {
+    setIsBooking(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      const updatedSession = await bookSession({
+        sessionId,
+        studentId: currentUser.id,
+      })
+      setSession(updatedSession)
+      setSuccessMessage('Session booked successfully. You can now access the session chat.')
+    } catch (error) {
+      setErrorMessage(error.message)
+    } finally {
+      setIsBooking(false)
+    }
+  }
+
+  const isBookedByCurrentStudent = session?.booking?.studentId === currentUser.id
+  const isBookedByAnotherStudent = Boolean(session?.booking) && !isBookedByCurrentStudent
+
   return (
     <section className="page stack">
       <header className="page-header">
@@ -37,6 +62,7 @@ function SessionDetailsPage({ currentUser }) {
       </header>
 
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
+      {successMessage ? <div className="success-banner">{successMessage}</div> : null}
       {!session && !errorMessage ? <div className="card"><p>Loading session...</p></div> : null}
 
       {session ? (
@@ -50,6 +76,25 @@ function SessionDetailsPage({ currentUser }) {
               <span className="badge" key={subject}>{subject}</span>
             ))}
           </div>
+          {session.booking ? (
+            <p className="meta">
+              {currentUser.role === 'tutor'
+                ? `Booked by ${session.booking.studentName}`
+                : isBookedByCurrentStudent
+                  ? 'You have booked this session.'
+                  : 'This session is no longer available.'}
+            </p>
+          ) : null}
+          {currentUser.role === 'student' && !session.booking ? (
+            <button className="button" type="button" disabled={isBooking} onClick={handleBooking}>
+              {isBooking ? 'Booking...' : 'Book session'}
+            </button>
+          ) : null}
+          {currentUser.role === 'student' && isBookedByAnotherStudent ? (
+            <button className="button-secondary" type="button" disabled>
+              Session unavailable
+            </button>
+          ) : null}
           <Link className="link-button" to={`/sessions/${session.id}/chat`}>Open session chat</Link>
         </div>
       ) : null}

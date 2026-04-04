@@ -8,6 +8,8 @@ function formatSessionTime(value) {
 }
 
 function SessionCard({ currentUser, onDelete, onEdit, session }) {
+  const isBooked = Boolean(session.booking)
+
   return (
     <article className="card stack">
       <div className="row-start">
@@ -16,7 +18,10 @@ function SessionCard({ currentUser, onDelete, onEdit, session }) {
           <h3>{session.tutor?.name || 'Tutor unavailable'}</h3>
           <p className="meta">{formatSessionTime(session.scheduledAt)} · {session.durationMinutes} mins</p>
         </div>
-        <span className="role-pill">${Number(session.price || 0).toFixed(0)}</span>
+        <div className="stack" style={{ alignItems: 'flex-end' }}>
+          <span className="role-pill">${Number(session.price || 0).toFixed(0)}</span>
+          <span className="meta">{isBooked ? 'Booked' : 'Available'}</span>
+        </div>
       </div>
       <p>{session.description}</p>
       <div className="badge-row">

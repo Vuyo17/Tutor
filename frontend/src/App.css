@@ -213,6 +213,14 @@
   font-size: 0.88rem;
 }
 
+.success-banner {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+  font-size: 0.92rem;
+}
+
 .role-pill {
   display: inline-flex;
   align-items: center;
