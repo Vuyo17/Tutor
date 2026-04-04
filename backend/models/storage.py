@@ -1,4 +1,5 @@
 import json
+import os
 import threading
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -12,6 +13,7 @@ DATA_FILES = {
     'bookings': DATA_DIR / 'bookings.json',
     'messages': DATA_DIR / 'messages.json',
     'reviews': DATA_DIR / 'reviews.json',
+    'session_whiteboards': DATA_DIR / 'session_whiteboards.json',
 }
 LOCKS = {name: threading.Lock() for name in DATA_FILES}
 
@@ -46,7 +48,10 @@ def write_json(name, payload):
         with NamedTemporaryFile('w', delete=False, encoding='utf-8', dir=DATA_DIR) as temp_file:
             json.dump(payload, temp_file, indent=2)
             temp_file.flush()
-            Path(temp_file.name).replace(path)
+            os.fsync(temp_file.fileno())
+            temp_path = Path(temp_file.name)
+
+        temp_path.replace(path)
 
 
 def next_id(items, prefix):

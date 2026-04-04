@@ -9,6 +9,7 @@ from routes.notifications import notifications_blueprint
 from routes.reviews import reviews_blueprint
 from routes.sessions import sessions_blueprint
 from routes.users import users_blueprint
+from routes.whiteboard import whiteboard_blueprint
 
 
 def create_app():
@@ -23,6 +24,7 @@ def create_app():
     app.register_blueprint(reviews_blueprint, url_prefix='/api')
     app.register_blueprint(sessions_blueprint, url_prefix='/api')
     app.register_blueprint(users_blueprint, url_prefix='/api')
+    app.register_blueprint(whiteboard_blueprint, url_prefix='/api')
 
     @app.get('/api/health')
     def health_check():
