@@ -24,7 +24,7 @@ function normalizeSceneData(sceneData) {
   }
 }
 
-function LiveWhiteboard({ canEdit, isLive, lastSyncedAt, onClearBoard, onSceneChange, sceneData, theme }) {
+function LiveWhiteboard({ canEdit, isLive, lastSyncedAt, onClearBoard, onSceneChange, sceneData, subtitle, theme, title }) {
   const excalidrawApiRef = useRef(null)
   const isApplyingSceneRef = useRef(false)
   const lastSerializedSceneRef = useRef('')
@@ -77,9 +77,9 @@ function LiveWhiteboard({ canEdit, isLive, lastSyncedAt, onClearBoard, onSceneCh
     <div className="whiteboard-shell stack">
       <div className="whiteboard-toolbar">
         <div className="whiteboard-toolbar__titleblock">
-          <span className="eyebrow">Shared canvas</span>
-          <h2>Whiteboard focus</h2>
-          <p>{canEdit ? 'Draw, annotate, and guide the session visually.' : 'Follow the tutor’s board in view mode.'}</p>
+          <span className="eyebrow">Microsoft Teams style workspace</span>
+          <h2>{title || 'Meeting whiteboard'}</h2>
+          <p>{subtitle || (canEdit ? 'Draw, annotate, and guide the session visually.' : 'Follow the tutor’s board in view mode.')}</p>
         </div>
         <div className="whiteboard-toolbar__actions">
           <div className="whiteboard-toolbar__meta">

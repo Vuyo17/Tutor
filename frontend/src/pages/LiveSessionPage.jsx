@@ -2,16 +2,14 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   Activity,
+  Clock3,
   FileText,
-  FolderOpen,
-  LayoutDashboard,
   LogOut,
   MessageSquare,
   PanelRightClose,
   PanelRightOpen,
   RotateCcw,
   SlidersHorizontal,
-  Users,
 } from 'lucide-react'
 
 import SessionChatPanel from '../components/SessionChatPanel.jsx'
@@ -27,13 +25,6 @@ const CONTEXT_TABS = [
   { key: 'chat', label: 'Chat', icon: MessageSquare },
   { key: 'activity', label: 'Activity', icon: Activity },
   { key: 'notes', label: 'Notes', icon: FileText },
-]
-
-const RAIL_SECTIONS = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { key: 'participants', label: 'Participants', icon: Users },
-  { key: 'resources', label: 'Resources', icon: FolderOpen },
-  { key: 'settings', label: 'Settings', icon: SlidersHorizontal },
 ]
 
 const ROOM_THEMES = {
@@ -103,10 +94,6 @@ const emptyBoardScene = {
   },
 }
 
-function getRailSectionLabel(sectionKey) {
-  return RAIL_SECTIONS.find((section) => section.key === sectionKey)?.label || 'Overview'
-}
-
 function formatSessionTime(value) {
   return new Date(value).toLocaleString([], {
     dateStyle: 'full',
@@ -150,7 +137,6 @@ function LiveSessionPage({ currentUser }) {
     false,
   )
   const [session, setSession] = useState(null)
-  const [activeRailSection, setActiveRailSection] = useState('overview')
   const [activeContextTab, setActiveContextTab] = useState('chat')
   const [liveStatus, setLiveStatus] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
@@ -368,33 +354,36 @@ function LiveSessionPage({ currentUser }) {
   const roomStatusLabel = liveStatus?.status === 'live' ? 'Active' : 'Standby'
   const ToggleContextPanelIcon = isChatPaneOpen ? PanelRightClose : PanelRightOpen
   const settingsSummary = getSettingsSummary(resolvedRoomPreferences)
-
-  const handleRailSectionSelect = (sectionKey) => {
-    setActiveRailSection(sectionKey)
-
-    if (sectionKey === 'settings' && !resolvedRoomPreferences.showCustomizer) {
-      updateRoomPreference('showCustomizer', true)
-    }
-  }
+  const counterpartName = session
+    ? currentUser.role === 'tutor'
+      ? session.booking?.studentName || 'Student'
+      : session.tutor?.name || 'Tutor'
+    : 'Participant'
+  const meetingTitle = `Meeting with ${counterpartName}`
+  const meetingMeta = session ? `${session.subject} · ${formatSessionTime(session.scheduledAt)}` : 'Preparing workspace'
 
   return (
-    <section className="page stack live-session-page live-session-studio" style={roomStyle}>
-      <header className="live-room-topbar">
-        <div className="live-room-topbar__titleblock">
-          <span className="eyebrow">Session room</span>
-          <h1>{session?.subject || 'Session workspace'}</h1>
-          <p>{session ? `${session.tutor?.name || 'Tutor'} · ${formatSessionTime(session.scheduledAt)}` : 'Preparing workspace'}</p>
+    <section className="page stack live-session-page live-session-page--meeting live-session-studio" style={roomStyle}>
+      <header className="live-meeting-bar">
+        <div className="live-meeting-bar__titleblock">
+          <h1>{meetingTitle}</h1>
+          <p>{meetingMeta}</p>
         </div>
-        <div className="live-room-topbar__status">
-          <span className={`role-pill ${liveStatus?.status === 'live' ? 'live-pill' : ''}`}>{roomStatusLabel}</span>
+        <div className="live-meeting-bar__status">
+          <span className="live-meeting-bar__clock">
+            <Clock3 size={14} strokeWidth={2} />
+            {roomStatusLabel}
+          </span>
           <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={() => updateRoomPreference('showCustomizer', !roomPreferences.showCustomizer)}>
             <SlidersHorizontal size={16} strokeWidth={2} />
-            {resolvedRoomPreferences.showCustomizer ? 'Hide controls' : 'Show controls'}
+            {resolvedRoomPreferences.showCustomizer ? 'Hide settings' : 'Settings'}
           </button>
-          <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={resetRoomPreferences}>
-            <RotateCcw size={16} strokeWidth={2} />
-            Reset room
-          </button>
+          {shouldShowChatTools ? (
+            <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
+              <ToggleContextPanelIcon size={16} strokeWidth={2} />
+              {isChatPaneOpen ? 'Hide chat' : 'Chat'}
+            </button>
+          ) : null}
           <Link className="button-secondary studio-chip studio-chip--icon" to={`/sessions/${sessionId}`}>
             <LogOut size={16} strokeWidth={2} />
             Leave room
@@ -404,33 +393,15 @@ function LiveSessionPage({ currentUser }) {
 
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
 
-      <div className="live-room-shell">
-        <aside className="live-room-rail">
-          <div className="live-room-rail__header">
-            <span className="eyebrow">Workspace</span>
-          </div>
-          {RAIL_SECTIONS.map(({ key, label, icon: Icon }) => (
-            <button
-              className={`live-room-rail__button ${activeRailSection === key ? 'active' : ''}`}
-              key={key}
-              type="button"
-              onClick={() => handleRailSectionSelect(key)}
-              title={label}
-            >
-              <Icon aria-hidden="true" size={18} strokeWidth={2} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </aside>
-
-        <div className="live-room-workarea">
+      <div className="live-room-shell live-room-shell--meeting">
+        <div className="live-room-workarea live-room-workarea--meeting">
           {resolvedRoomPreferences.showCustomizer ? (
-            <section className="card live-settings-panel">
+            <section className="card live-settings-panel live-settings-panel--meeting">
               <div className="live-settings-panel__header">
                 <div className="live-settings-panel__titleblock">
-                  <span className="eyebrow">Workspace settings</span>
-                  <h2>Room configuration</h2>
-                  <p>Adjust the workspace structure without leaving the session.</p>
+                  <span className="eyebrow">Meeting settings</span>
+                  <h2>Workspace controls</h2>
+                  <p>Adjust the canvas and side pane without leaving the meeting.</p>
                 </div>
                 <div className="live-settings-panel__actions">
                   <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={resetRoomPreferences}>
@@ -547,17 +518,17 @@ function LiveSessionPage({ currentUser }) {
           ) : null}
 
           {session && shouldShowOverview ? (
-            <div className="live-room-overview-strip">
+            <div className="live-room-overview-strip live-room-overview-strip--meeting">
               <div className="participant-chip">
-                <strong>Tutor</strong>
-                <span>{session.tutor?.name}</span>
+                <strong>Meeting</strong>
+                <span>{meetingTitle}</span>
               </div>
               <div className="participant-chip">
-                <strong>Student</strong>
-                <span>{session.booking?.studentName || 'Waiting'}</span>
+                <strong>Subject</strong>
+                <span>{session.subject}</span>
               </div>
               <div className="participant-chip">
-                <strong>Board sync</strong>
+                <strong>Canvas sync</strong>
                 <span>{boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : 'Waiting'}</span>
               </div>
             </div>
@@ -567,14 +538,6 @@ function LiveSessionPage({ currentUser }) {
 
           <div className={layoutClassName}>
             <section className="card stack live-board-panel live-board-panel--studio">
-          {shouldShowChatTools ? (
-            <div className="live-pane-toggle-row">
-              <button className="button-secondary live-pane-toggle live-pane-toggle--icon" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
-                <ToggleContextPanelIcon size={16} strokeWidth={2} />
-                {isChatPaneOpen ? 'Close panel' : 'Open panel'}
-              </button>
-            </div>
-          ) : null}
           {liveStatus?.status === 'live' ? (
             <LiveWhiteboard
               canEdit={currentUser.role === 'tutor'}
@@ -583,6 +546,8 @@ function LiveSessionPage({ currentUser }) {
               onClearBoard={handleClearBoard}
               onSceneChange={handleSceneChange}
               sceneData={boardScene}
+              subtitle={session?.subject || ''}
+              title={meetingTitle}
               theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
             />
           ) : (
@@ -639,8 +604,8 @@ function LiveSessionPage({ currentUser }) {
                       <span>{roomStatusLabel}</span>
                     </div>
                     <div className="participant-chip">
-                      <strong>Focus</strong>
-                      <span>{getRailSectionLabel(activeRailSection)}</span>
+                      <strong>View</strong>
+                      <span>{isChatPaneOpen ? 'Board + chat' : 'Board focus'}</span>
                     </div>
                     <div className="participant-chip">
                       <strong>Updated</strong>

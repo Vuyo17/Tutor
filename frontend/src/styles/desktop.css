@@ -41,30 +41,12 @@
   }
 
   .live-room-shell {
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
   }
 
   .live-room-rail {
-    position: sticky;
-    top: 28px;
-    display: grid;
-    gap: 10px;
-    overflow: visible;
-    align-content: start;
-    min-height: calc(100svh - 56px);
-  }
-
-  .live-room-rail__header {
-    display: grid;
-    padding: 8px 0 2px;
-  }
-
-  .live-room-rail__button {
-    min-width: 0;
-    min-height: 72px;
-    padding: 14px 12px;
-    text-align: left;
+    display: none;
   }
 
   .live-room-workarea {
@@ -72,19 +54,17 @@
     align-content: start;
   }
 
-  .live-room-topbar {
+  .live-meeting-bar {
     align-items: center;
   }
 
   .live-session-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 14px;
+    align-items: start;
   }
 
-  .live-session-layout--stacked {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  .live-session-layout--stacked,
   .live-session-layout--focus,
   .live-session-layout--split {
     grid-template-columns: minmax(0, 1fr);
@@ -125,19 +105,16 @@
   }
 
   .live-chat-panel--studio {
-    position: fixed;
-    top: 28px;
-    right: 28px;
-    bottom: 28px;
-    width: min(380px, calc(100vw - 56px));
-    z-index: 6;
+    position: sticky;
+    top: 0;
+    width: auto;
+    min-height: calc(100svh - 180px);
     overflow: auto;
-    border-radius: 28px;
-    background: color-mix(in srgb, var(--surface-strong) 86%, var(--room-accent-soft));
-    border: 1px solid color-mix(in srgb, var(--room-accent) 22%, var(--border-soft));
-    box-shadow: 0 28px 60px rgba(15, 23, 42, 0.22);
-    backdrop-filter: blur(24px);
-    transform: translateX(calc(100% + 36px));
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid #d8dce5;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    transform: none;
   }
 
   .live-context-panel__tabs {
@@ -145,11 +122,11 @@
   }
 
   .live-chat-panel--studio.is-open {
-    transform: translateX(0);
+    display: grid;
   }
 
   .live-chat-panel--studio.is-closed {
-    transform: translateX(calc(100% + 36px));
+    display: none;
   }
 
   .whiteboard-toolbar {
@@ -162,15 +139,15 @@
   }
 
   .whiteboard-focus-frame {
-    padding: 12px;
-    border-radius: 28px;
+    padding: 0;
+    border-radius: 14px;
   }
 
   .whiteboard-stage,
   .whiteboard-stage .excalidraw {
-    height: calc(100svh - 210px);
+    height: calc(100svh - 195px);
     min-height: 680px;
-    border-radius: 28px;
+    border-radius: 0 0 14px 14px;
   }
 
   .live-chat-thread {
