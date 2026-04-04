@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import SessionChatPanel from '../components/SessionChatPanel.jsx'
 import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
 import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whiteboard.js'
@@ -194,10 +195,7 @@ function LiveSessionPage({ currentUser }) {
           {boardMeta?.updatedAt ? (
             <p className="meta">Whiteboard synced {new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' })}</p>
           ) : null}
-          <div className="live-panel-placeholder compact">
-            <strong>Chat panel reserved</strong>
-            <p>Session messages will be embedded into this room in a later step.</p>
-          </div>
+          <SessionChatPanel currentUser={currentUser} sessionId={sessionId} />
           <Link className="link-button" to={`/sessions/${sessionId}`}>Back to session details</Link>
         </aside>
       </div>

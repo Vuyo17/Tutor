@@ -257,6 +257,12 @@
   gap: 10px;
 }
 
+.live-chat-thread {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
 .chat-bubble {
   padding: 12px 14px;
   border-radius: 18px;
@@ -372,6 +378,10 @@
   display: none;
 }
 
+.session-chat-panel {
+  min-height: 0;
+}
+
 @media (min-width: 420px) {
   .session-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -380,5 +390,9 @@
   .whiteboard-stage,
   .whiteboard-stage .excalidraw {
     height: 400px;
+  }
+
+  .live-chat-thread {
+    max-height: 360px;
   }
 }
