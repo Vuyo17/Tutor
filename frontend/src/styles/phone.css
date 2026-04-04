@@ -49,6 +49,10 @@
   .live-settings-choice-group--compact {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .whiteboard-toolbar__meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 479px) {
@@ -88,7 +92,7 @@
 
   .whiteboard-stage,
   .whiteboard-stage .excalidraw {
-    height: 400px;
+    height: 460px;
   }
 
   .live-chat-thread {

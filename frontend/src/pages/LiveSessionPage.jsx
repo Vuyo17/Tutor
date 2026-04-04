@@ -579,6 +579,7 @@ function LiveSessionPage({ currentUser }) {
             <LiveWhiteboard
               canEdit={currentUser.role === 'tutor'}
               isLive={liveStatus?.status === 'live'}
+              lastSyncedAt={boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : ''}
               onClearBoard={handleClearBoard}
               onSceneChange={handleSceneChange}
               sceneData={boardScene}
@@ -614,13 +615,18 @@ function LiveSessionPage({ currentUser }) {
 
                 {activeContextTab === 'chat' ? (
                   <>
-                    <h2>Session chat</h2>
-                    {boardMeta?.updatedAt ? (
-                      <p className="meta">Whiteboard synced {new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' })}</p>
-                    ) : null}
-                    <button className="link-button live-chat-close" type="button" onClick={() => setIsChatPaneOpen(false)}>
-                      Close panel
-                    </button>
+                    <div className="live-context-panel__bar">
+                      <div className="live-context-panel__bar-copy">
+                        <span className="eyebrow">Context panel</span>
+                        <h2>Session chat</h2>
+                        {boardMeta?.updatedAt ? (
+                          <p className="meta">Whiteboard synced {new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' })}</p>
+                        ) : null}
+                      </div>
+                      <button className="link-button live-chat-close" type="button" onClick={() => setIsChatPaneOpen(false)}>
+                        Close panel
+                      </button>
+                    </div>
                     <SessionChatPanel currentUser={currentUser} sessionId={sessionId} />
                   </>
                 ) : null}

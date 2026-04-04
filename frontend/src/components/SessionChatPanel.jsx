@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import useLocalStorage from '../hooks/useLocalStorage.js'
 import { getMessages, sendMessage } from '../services/messages.js'
@@ -10,6 +10,7 @@ function SessionChatPanel({ currentUser, sessionId }) {
   const [successMessage, setSuccessMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [lastSeenAt, setLastSeenAt] = useLocalStorage(`tutorflow-last-seen-${currentUser.id}-${sessionId}`, null)
+  const messageEndRef = useRef(null)
 
   useEffect(() => {
     let intervalId
@@ -38,6 +39,10 @@ function SessionChatPanel({ currentUser, sessionId }) {
     }
   }, [currentUser.id, lastSeenAt, sessionId, setLastSeenAt])
 
+  useEffect(() => {
+    messageEndRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages])
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setIsSending(true)
@@ -63,31 +68,57 @@ function SessionChatPanel({ currentUser, sessionId }) {
 
   return (
     <div className="stack session-chat-panel">
+      <div className="session-chat-panel__header">
+        <div className="session-chat-panel__titleblock">
+          <span className="eyebrow">Messaging</span>
+          <h3>Session conversation</h3>
+          <p>Keep questions, clarifications, and quick handoffs inside the workspace.</p>
+        </div>
+        <div className="session-chat-panel__status">
+          <span className="session-chat-badge">{messages.length} messages</span>
+          <span className="session-chat-badge">{isSending ? 'Sending' : 'Live sync'}</span>
+        </div>
+      </div>
+
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
       {successMessage ? <div className="success-banner">{successMessage}</div> : null}
 
-      <div className="chat-thread live-chat-thread">
-        {messages.length === 0 ? <p className="meta">No messages yet for this session.</p> : null}
+      <div className="session-chat-stream live-chat-thread">
+        {messages.length === 0 ? (
+          <div className="session-chat-empty">
+            <strong>No messages yet</strong>
+            <p>Start the conversation with a question, instruction, or quick checkpoint.</p>
+          </div>
+        ) : null}
         {messages.map((message) => (
-          <article className={`chat-bubble ${message.senderId === currentUser.id ? 'mine' : ''}`} key={message.id}>
-            <strong>{message.senderName}</strong>
+          <article className={`session-chat-message ${message.senderId === currentUser.id ? 'mine' : ''}`} key={message.id}>
+            <div className="session-chat-message__meta">
+              <strong>{message.senderName}</strong>
+              <span>{new Date(message.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
+            </div>
             <p>{message.content}</p>
-            <p className="meta">{new Date(message.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
           </article>
         ))}
+        <div ref={messageEndRef} />
       </div>
 
-      <form className="form-stack" onSubmit={handleSubmit}>
-        <textarea
-          className="textarea"
-          placeholder="Type your message"
-          value={messageText}
-          onChange={(event) => setMessageText(event.target.value)}
-          required
-        />
-        <button className="button" type="submit" disabled={isSending}>
-          {isSending ? 'Sending...' : 'Send message'}
-        </button>
+      <form className="session-chat-composer" onSubmit={handleSubmit}>
+        <label className="session-chat-composer__field">
+          <span className="eyebrow">Reply</span>
+          <textarea
+            className="textarea session-chat-composer__textarea"
+            placeholder="Type your message"
+            value={messageText}
+            onChange={(event) => setMessageText(event.target.value)}
+            required
+          />
+        </label>
+        <div className="session-chat-composer__actions">
+          <p className="helper-text">Messages sync automatically for everyone in the room.</p>
+          <button className="button" type="submit" disabled={isSending}>
+            {isSending ? 'Sending...' : 'Send message'}
+          </button>
+        </div>
       </form>
     </div>
   )
