@@ -1,10 +1,14 @@
-function SessionsPage() {
+function SessionsPage({ currentUser }) {
   return (
     <section className="page stack">
       <header className="page-header">
         <span className="eyebrow">Sessions</span>
         <h1>Upcoming learning</h1>
-        <p>Tutors will create sessions here, and students will browse and filter them.</p>
+        <p>
+          {currentUser.role === 'tutor'
+            ? 'This is where you will create and manage tutoring sessions.'
+            : 'This is where you will browse, filter, and book tutoring sessions.'}
+        </p>
       </header>
 
       <div className="card stack">

@@ -1,10 +1,10 @@
-function SessionDetailsPage() {
+function SessionDetailsPage({ currentUser }) {
   return (
     <section className="page stack">
       <header className="page-header">
         <span className="eyebrow">Details</span>
         <h1>Session details</h1>
-        <p>Booking, participant lists, chat, and reviews will be attached here.</p>
+        <p>{currentUser.role === 'tutor' ? 'Tutor controls and attendee info will appear here.' : 'Booking details and tutor information will appear here.'}</p>
       </header>
 
       <div className="card">

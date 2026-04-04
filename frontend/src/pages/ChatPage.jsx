@@ -1,10 +1,10 @@
-function ChatPage() {
+function ChatPage({ currentUser }) {
   return (
     <section className="page stack">
       <header className="page-header">
         <span className="eyebrow">Messages</span>
         <h1>Session chat</h1>
-        <p>Message history and per-session conversation support will be connected after booking flows are added.</p>
+        <p>{currentUser.role === 'tutor' ? 'You will reply to booked students here.' : 'You will message your tutor here after booking.'}</p>
       </header>
 
       <div className="card">
