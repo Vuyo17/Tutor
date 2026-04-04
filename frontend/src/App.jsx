@@ -5,6 +5,7 @@ import MobileFrame from './components/MobileFrame.jsx'
 import useLocalStorage from './hooks/useLocalStorage.js'
 import ChatPage from './pages/ChatPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
+import LiveSessionPage from './pages/LiveSessionPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import SessionDetailsPage from './pages/SessionDetailsPage.jsx'
@@ -102,6 +103,14 @@ function App() {
           element={(
             <ProtectedRoute user={currentUser}>
               <ChatPage currentUser={currentUser} />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/sessions/:sessionId/live"
+          element={(
+            <ProtectedRoute user={currentUser}>
+              <LiveSessionPage currentUser={currentUser} />
             </ProtectedRoute>
           )}
         />

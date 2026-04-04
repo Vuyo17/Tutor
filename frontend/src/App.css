@@ -300,6 +300,45 @@
   font-weight: 700;
 }
 
+.live-session-page {
+  gap: 16px;
+}
+
+.live-session-layout {
+  display: grid;
+  gap: 14px;
+}
+
+.live-session-overview {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.14), transparent 70%), var(--surface);
+}
+
+.live-board-panel,
+.live-chat-panel {
+  min-height: 240px;
+}
+
+.live-panel-placeholder {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 240px;
+  padding: 20px;
+  text-align: center;
+  border-radius: 22px;
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+  background: var(--surface-soft);
+}
+
+.live-panel-placeholder.compact {
+  min-height: 160px;
+}
+
+.live-pill {
+  background: rgba(22, 163, 74, 0.16);
+  color: var(--success-text);
+}
+
 @media (min-width: 420px) {
   .session-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
