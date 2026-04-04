@@ -1,9 +1,9 @@
 :root {
-  --app-bg: linear-gradient(180deg, #fffaf2 0%, #eff6ff 100%);
-  --surface: rgba(255, 255, 255, 0.82);
-  --surface-soft: rgba(255, 255, 255, 0.66);
-  --surface-strong: rgba(255, 255, 255, 0.94);
-  --border-soft: rgba(255, 255, 255, 0.9);
+  --app-bg: #f3f1eb;
+  --surface: #faf8f4;
+  --surface-soft: #f2eee6;
+  --surface-strong: #fdfcf9;
+  --border-soft: #dfd8cb;
   --text-primary: #0f172a;
   --text-muted: #64748b;
   --accent: #f97316;
@@ -26,11 +26,11 @@
 }
 
 :root[data-theme='dark'] {
-  --app-bg: linear-gradient(180deg, #111827 0%, #0f172a 100%);
-  --surface: rgba(15, 23, 42, 0.84);
-  --surface-soft: rgba(30, 41, 59, 0.82);
-  --surface-strong: rgba(15, 23, 42, 0.94);
-  --border-soft: rgba(148, 163, 184, 0.18);
+  --app-bg: #121722;
+  --surface: #18202d;
+  --surface-soft: #202a39;
+  --surface-strong: #161e2b;
+  --border-soft: rgba(148, 163, 184, 0.22);
   --text-primary: #e2e8f0;
   --text-muted: #94a3b8;
   --tag-bg: rgba(249, 115, 22, 0.2);

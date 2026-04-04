@@ -24,7 +24,7 @@ function normalizeSceneData(sceneData) {
   }
 }
 
-function LiveWhiteboard({ canEdit, isLive, lastSyncedAt, onClearBoard, onSceneChange, sceneData, subtitle, theme, title }) {
+function LiveWhiteboard({ canEdit, isLive, minimal = false, onClearBoard, onSceneChange, sceneData, subtitle, theme, title }) {
   const excalidrawApiRef = useRef(null)
   const isApplyingSceneRef = useRef(false)
   const lastSerializedSceneRef = useRef('')
@@ -75,27 +75,28 @@ function LiveWhiteboard({ canEdit, isLive, lastSyncedAt, onClearBoard, onSceneCh
 
   return (
     <div className="whiteboard-shell stack">
-      <div className="whiteboard-toolbar">
-        <div className="whiteboard-toolbar__titleblock">
-          <span className="eyebrow">Microsoft Teams style workspace</span>
-          <h2>{title || 'Meeting whiteboard'}</h2>
-          <p>{subtitle || (canEdit ? 'Draw, annotate, and guide the session visually.' : 'Follow the tutor’s board in view mode.')}</p>
-        </div>
-        <div className="whiteboard-toolbar__actions">
-          <div className="whiteboard-toolbar__meta">
-            <span className="whiteboard-meta-pill">{canEdit ? 'Tutor editing' : 'View only'}</span>
-            <span className={`whiteboard-meta-pill ${isLive ? 'is-live' : ''}`}>{isLive ? 'Live session' : 'Standby'}</span>
-            {lastSyncedAt ? <span className="whiteboard-meta-pill">Synced {lastSyncedAt}</span> : null}
+      {minimal ? null : (
+        <div className="whiteboard-toolbar">
+          <div className="whiteboard-toolbar__titleblock">
+            <span className="eyebrow">Shared meeting canvas</span>
+            <h2>{title || 'Meeting whiteboard'}</h2>
+            <p>{subtitle || (canEdit ? 'Draw, annotate, and guide the session visually.' : 'Follow the tutor’s board in view mode.')}</p>
           </div>
-          {canEdit ? (
-            <button className="button-secondary whiteboard-clear" type="button" onClick={onClearBoard}>
-              Clear board
-            </button>
-          ) : null}
+          <div className="whiteboard-toolbar__actions">
+            <div className="whiteboard-toolbar__meta">
+              <span className="whiteboard-meta-pill">{canEdit ? 'Tutor editing' : 'View only'}</span>
+              <span className={`whiteboard-meta-pill ${isLive ? 'is-live' : ''}`}>{isLive ? 'Live session' : 'Standby'}</span>
+            </div>
+            {canEdit ? (
+              <button className="button-secondary whiteboard-clear" type="button" onClick={onClearBoard}>
+                Clear board
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="whiteboard-focus-frame">
+      <div className={`whiteboard-focus-frame ${minimal ? 'whiteboard-focus-frame--minimal' : ''}`}>
         <div className="whiteboard-stage">
           <Excalidraw
             excalidrawAPI={(api) => {

@@ -1,4 +1,8 @@
 @media (min-width: 768px) and (max-width: 1023px) {
+  .live-session-page--minimal {
+    padding: 0;
+  }
+
   .app-shell {
     padding: 24px;
   }
@@ -48,8 +52,8 @@
   }
 
   .live-session-layout {
-    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 
   .live-session-layout--stacked {
@@ -57,8 +61,11 @@
   }
 
   .live-chat-panel {
-    position: sticky;
+    position: fixed;
     top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(380px, 88vw);
   }
 
   .live-meeting-bar__titleblock h1 {
@@ -101,7 +108,8 @@
 
   .whiteboard-stage,
   .whiteboard-stage .excalidraw {
-    height: 540px;
+    height: 100svh;
+    min-height: 100svh;
   }
 
   .live-chat-thread {

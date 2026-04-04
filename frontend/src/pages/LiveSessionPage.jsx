@@ -1,31 +1,18 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  Activity,
-  Clock3,
-  FileText,
   LogOut,
   MessageSquare,
-  PanelRightClose,
-  PanelRightOpen,
-  RotateCcw,
-  SlidersHorizontal,
+  X,
 } from 'lucide-react'
 
 import SessionChatPanel from '../components/SessionChatPanel.jsx'
-import useLocalStorage from '../hooks/useLocalStorage.js'
 import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
 import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whiteboard.js'
 
 const BOARD_SYNC_INTERVAL_MS = 250
 const BOARD_SAVE_THROTTLE_MS = 120
-
-const CONTEXT_TABS = [
-  { key: 'chat', label: 'Chat', icon: MessageSquare },
-  { key: 'activity', label: 'Activity', icon: Activity },
-  { key: 'notes', label: 'Notes', icon: FileText },
-]
 
 const ROOM_THEMES = {
   cobalt: {
@@ -72,21 +59,6 @@ const BOARD_SURFACES = {
   },
 }
 
-const ROOM_LAYOUTS = {
-  split: 'Split view',
-  focus: 'Board focus',
-  stacked: 'Stacked',
-}
-
-const defaultRoomPreferences = {
-  theme: 'slate',
-  boardSurface: 'canvas',
-  showChat: true,
-  showOverview: false,
-  showCustomizer: true,
-  layout: 'focus',
-}
-
 const emptyBoardScene = {
   elements: [],
   appState: {
@@ -94,50 +66,10 @@ const emptyBoardScene = {
   },
 }
 
-function formatSessionTime(value) {
-  return new Date(value).toLocaleString([], {
-    dateStyle: 'full',
-    timeStyle: 'short',
-  })
-}
-
-function getSettingsSummary(preferences) {
-  return [
-    {
-      key: 'layout',
-      label: 'Layout',
-      value: ROOM_LAYOUTS[preferences.layout],
-    },
-    {
-      key: 'theme',
-      label: 'Theme',
-      value: ROOM_THEMES[preferences.theme]?.label || ROOM_THEMES.slate.label,
-    },
-    {
-      key: 'surface',
-      label: 'Surface',
-      value: BOARD_SURFACES[preferences.boardSurface]?.label || BOARD_SURFACES.canvas.label,
-    },
-    {
-      key: 'panel',
-      label: 'Context panel',
-      value: preferences.showChat ? 'Enabled' : 'Hidden',
-    },
-  ]
-}
-
 function LiveSessionPage({ currentUser }) {
   const { sessionId } = useParams()
-  const [roomPreferences, setRoomPreferences] = useLocalStorage(
-    `tutorflow-room-preferences-${currentUser.id}-${sessionId}`,
-    defaultRoomPreferences,
-  )
-  const [isChatPaneOpen, setIsChatPaneOpen] = useLocalStorage(
-    `tutorflow-room-chat-open-${currentUser.id}-${sessionId}`,
-    false,
-  )
+  const [isChatPaneOpen, setIsChatPaneOpen] = useState(false)
   const [session, setSession] = useState(null)
-  const [activeContextTab, setActiveContextTab] = useState('chat')
   const [liveStatus, setLiveStatus] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [boardScene, setBoardScene] = useState(emptyBoardScene)
@@ -152,13 +84,8 @@ function LiveSessionPage({ currentUser }) {
     boardMetaRef.current = boardMeta
   }, [boardMeta])
 
-  const resolvedRoomPreferences = {
-    ...defaultRoomPreferences,
-    ...roomPreferences,
-  }
-
-  const themeConfig = ROOM_THEMES[resolvedRoomPreferences.theme] || ROOM_THEMES.slate
-  const surfaceConfig = BOARD_SURFACES[resolvedRoomPreferences.boardSurface] || BOARD_SURFACES.paper
+  const themeConfig = ROOM_THEMES.slate
+  const surfaceConfig = BOARD_SURFACES.canvas
   const roomStyle = {
     '--room-accent': themeConfig.accent,
     '--room-accent-soft': themeConfig.accentSoft,
@@ -330,228 +257,35 @@ function LiveSessionPage({ currentUser }) {
     }
   }
 
-  const updateRoomPreference = (key, value) => {
-    setRoomPreferences((currentPreferences) => ({
-      ...currentPreferences,
-      [key]: value,
-    }))
-
-    if (key === 'showChat' && !value) {
-      setIsChatPaneOpen(false)
-    }
-  }
-
-  const resetRoomPreferences = () => {
-    setRoomPreferences(defaultRoomPreferences)
-    setIsChatPaneOpen(false)
-  }
-
-  const layoutClassName = `live-session-layout live-session-layout--${resolvedRoomPreferences.layout}`
-  const shouldShowChatTools = resolvedRoomPreferences.showChat
-  const shouldRenderChatPane = resolvedRoomPreferences.showChat
-  const shouldShowOverview = resolvedRoomPreferences.showOverview
   const chatPaneClassName = `card stack live-chat-panel live-chat-panel--studio ${isChatPaneOpen ? 'is-open' : 'is-closed'}`
-  const roomStatusLabel = liveStatus?.status === 'live' ? 'Active' : 'Standby'
-  const ToggleContextPanelIcon = isChatPaneOpen ? PanelRightClose : PanelRightOpen
-  const settingsSummary = getSettingsSummary(resolvedRoomPreferences)
-  const counterpartName = session
-    ? currentUser.role === 'tutor'
-      ? session.booking?.studentName || 'Student'
-      : session.tutor?.name || 'Tutor'
-    : 'Participant'
-  const meetingTitle = `Meeting with ${counterpartName}`
-  const meetingMeta = session ? `${session.subject} · ${formatSessionTime(session.scheduledAt)}` : 'Preparing workspace'
 
   return (
-    <section className="page stack live-session-page live-session-page--meeting live-session-studio" style={roomStyle}>
-      <header className="live-meeting-bar">
-        <div className="live-meeting-bar__titleblock">
-          <h1>{meetingTitle}</h1>
-          <p>{meetingMeta}</p>
-        </div>
-        <div className="live-meeting-bar__status">
-          <span className="live-meeting-bar__clock">
-            <Clock3 size={14} strokeWidth={2} />
-            {roomStatusLabel}
-          </span>
-          <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={() => updateRoomPreference('showCustomizer', !roomPreferences.showCustomizer)}>
-            <SlidersHorizontal size={16} strokeWidth={2} />
-            {resolvedRoomPreferences.showCustomizer ? 'Hide settings' : 'Settings'}
-          </button>
-          {shouldShowChatTools ? (
-            <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
-              <ToggleContextPanelIcon size={16} strokeWidth={2} />
-              {isChatPaneOpen ? 'Hide chat' : 'Chat'}
-            </button>
-          ) : null}
-          <Link className="button-secondary studio-chip studio-chip--icon" to={`/sessions/${sessionId}`}>
-            <LogOut size={16} strokeWidth={2} />
-            Leave room
-          </Link>
-        </div>
-      </header>
-
+    <section className="page stack live-session-page live-session-page--minimal live-session-studio" style={roomStyle}>
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
 
-      <div className="live-room-shell live-room-shell--meeting">
-        <div className="live-room-workarea live-room-workarea--meeting">
-          {resolvedRoomPreferences.showCustomizer ? (
-            <section className="card live-settings-panel live-settings-panel--meeting">
-              <div className="live-settings-panel__header">
-                <div className="live-settings-panel__titleblock">
-                  <span className="eyebrow">Meeting settings</span>
-                  <h2>Workspace controls</h2>
-                  <p>Adjust the canvas and side pane without leaving the meeting.</p>
-                </div>
-                <div className="live-settings-panel__actions">
-                  <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={resetRoomPreferences}>
-                    <RotateCcw size={16} strokeWidth={2} />
-                    Reset
-                  </button>
-                  <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={() => updateRoomPreference('showCustomizer', false)}>
-                    <PanelRightClose size={16} strokeWidth={2} />
-                    Close panel
-                  </button>
-                </div>
-              </div>
+      <div className="live-session-actions">
+        <Link aria-label="Leave session room" className="live-session-icon-button" to={`/sessions/${sessionId}`}>
+          <LogOut size={18} strokeWidth={2} />
+        </Link>
+        <button aria-label={isChatPaneOpen ? 'Close chat' : 'Open chat'} className="live-session-icon-button" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
+          <MessageSquare size={18} strokeWidth={2} />
+        </button>
+      </div>
 
-              <div className="live-settings-panel__summary">
-                {settingsSummary.map((item) => (
-                  <div className="live-settings-panel__pill" key={item.key}>
-                    <strong>{item.label}</strong>
-                    <span>{item.value}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="live-settings-panel__grid">
-                <section className="live-settings-section stack">
-                  <div className="live-settings-section__header">
-                    <span className="eyebrow">Panels</span>
-                    <h3>Workspace visibility</h3>
-                    <p>Show only the information surfaces needed for the session.</p>
-                  </div>
-                  <label className="live-settings-toggle">
-                    <div>
-                      <strong>Overview strip</strong>
-                      <span>Show tutor, student, and sync details above the board.</span>
-                    </div>
-                    <input type="checkbox" checked={resolvedRoomPreferences.showOverview} onChange={(event) => updateRoomPreference('showOverview', event.target.checked)} />
-                  </label>
-                  <label className="live-settings-toggle">
-                    <div>
-                      <strong>Context panel</strong>
-                      <span>Allow chat, activity, and notes in the right-side panel.</span>
-                    </div>
-                    <input type="checkbox" checked={resolvedRoomPreferences.showChat} onChange={(event) => updateRoomPreference('showChat', event.target.checked)} />
-                  </label>
-                </section>
-
-                <section className="live-settings-section stack">
-                  <div className="live-settings-section__header">
-                    <span className="eyebrow">Layout</span>
-                    <h3>Canvas posture</h3>
-                    <p>Control how aggressively the whiteboard dominates the workspace.</p>
-                  </div>
-                  <div className="live-settings-choice-group">
-                    {Object.entries(ROOM_LAYOUTS).map(([key, label]) => (
-                      <button
-                        className={`live-settings-choice ${resolvedRoomPreferences.layout === key ? 'active' : ''}`}
-                        key={key}
-                        type="button"
-                        onClick={() => updateRoomPreference('layout', key)}
-                      >
-                        <strong>{label}</strong>
-                        <span>{key === 'focus' ? 'Board-first layout' : key === 'split' ? 'Balanced board and panel' : 'Vertical reading flow'}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="live-settings-section stack">
-                  <div className="live-settings-section__header">
-                    <span className="eyebrow">Theme</span>
-                    <h3>Color system</h3>
-                    <p>Use restrained accent palettes that fit the workspace shell.</p>
-                  </div>
-                  <div className="live-settings-swatch-group">
-                    {Object.entries(ROOM_THEMES).map(([key, config]) => (
-                      <button
-                        className={`live-settings-swatch ${resolvedRoomPreferences.theme === key ? 'active' : ''}`}
-                        key={key}
-                        style={{ '--swatch-color': config.accent }}
-                        type="button"
-                        onClick={() => updateRoomPreference('theme', key)}
-                      >
-                        <span className="live-settings-swatch__dot" />
-                        <span className="live-settings-swatch__meta">
-                          <strong>{config.label}</strong>
-                          <span>{config.accent}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="live-settings-section stack">
-                  <div className="live-settings-section__header">
-                    <span className="eyebrow">Surface</span>
-                    <h3>Board material</h3>
-                    <p>Set the board surface to match the session tone and contrast.</p>
-                  </div>
-                  <div className="live-settings-choice-group live-settings-choice-group--compact">
-                    {Object.entries(BOARD_SURFACES).map(([key, config]) => (
-                      <button
-                        className={`live-settings-choice ${resolvedRoomPreferences.boardSurface === key ? 'active' : ''}`}
-                        key={key}
-                        type="button"
-                        onClick={() => updateRoomPreference('boardSurface', key)}
-                      >
-                        <strong>{config.label}</strong>
-                        <span>{config.boardBackground}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              </div>
-            </section>
-          ) : null}
-
-          {session && shouldShowOverview ? (
-            <div className="live-room-overview-strip live-room-overview-strip--meeting">
-              <div className="participant-chip">
-                <strong>Meeting</strong>
-                <span>{meetingTitle}</span>
-              </div>
-              <div className="participant-chip">
-                <strong>Subject</strong>
-                <span>{session.subject}</span>
-              </div>
-              <div className="participant-chip">
-                <strong>Canvas sync</strong>
-                <span>{boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : 'Waiting'}</span>
-              </div>
-            </div>
-          ) : session ? null : (
-            <div className="card"><p>Loading room...</p></div>
-          )}
-
-          <div className={layoutClassName}>
-            <section className="card stack live-board-panel live-board-panel--studio">
+      <div className="live-session-canvas">
+        <section className="live-session-canvas__board">
           {liveStatus?.status === 'live' ? (
             <LiveWhiteboard
               canEdit={currentUser.role === 'tutor'}
               isLive={liveStatus?.status === 'live'}
-              lastSyncedAt={boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : ''}
+              minimal
               onClearBoard={handleClearBoard}
               onSceneChange={handleSceneChange}
               sceneData={boardScene}
-              subtitle={session?.subject || ''}
-              title={meetingTitle}
               theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
             />
           ) : (
-            <div className="live-panel-placeholder">
+            <div className="live-panel-placeholder live-panel-placeholder--fullscreen">
               <strong>Waiting for session start</strong>
               <p>
                 {currentUser.role === 'tutor'
@@ -560,75 +294,20 @@ function LiveSessionPage({ currentUser }) {
               </p>
             </div>
           )}
-            </section>
+        </section>
 
-            {shouldRenderChatPane ? (
-              <aside className={chatPaneClassName}>
-                <div className="live-context-panel__tabs">
-                  {CONTEXT_TABS.map(({ key, label, icon: Icon }) => (
-                    <button
-                      className={`live-context-panel__tab ${activeContextTab === key ? 'active' : ''}`}
-                      key={key}
-                      type="button"
-                      onClick={() => setActiveContextTab(key)}
-                    >
-                      <Icon aria-hidden="true" size={16} strokeWidth={2} />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {activeContextTab === 'chat' ? (
-                  <>
-                    <div className="live-context-panel__bar">
-                      <div className="live-context-panel__bar-copy">
-                        <span className="eyebrow">Context panel</span>
-                        <h2>Session chat</h2>
-                        {boardMeta?.updatedAt ? (
-                          <p className="meta">Whiteboard synced {new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' })}</p>
-                        ) : null}
-                      </div>
-                      <button className="link-button live-chat-close" type="button" onClick={() => setIsChatPaneOpen(false)}>
-                        Close panel
-                      </button>
-                    </div>
-                    <SessionChatPanel currentUser={currentUser} sessionId={sessionId} />
-                  </>
-                ) : null}
-
-                {activeContextTab === 'activity' ? (
-                  <div className="live-context-panel__body stack">
-                    <h2>Activity</h2>
-                    <div className="participant-chip">
-                      <strong>Status</strong>
-                      <span>{roomStatusLabel}</span>
-                    </div>
-                    <div className="participant-chip">
-                      <strong>View</strong>
-                      <span>{isChatPaneOpen ? 'Board + chat' : 'Board focus'}</span>
-                    </div>
-                    <div className="participant-chip">
-                      <strong>Updated</strong>
-                      <span>{boardMeta?.updatedAt ? new Date(boardMeta.updatedAt).toLocaleTimeString([], { timeStyle: 'short' }) : 'No board changes yet'}</span>
-                    </div>
-                  </div>
-                ) : null}
-
-                {activeContextTab === 'notes' ? (
-                  <div className="live-context-panel__body stack">
-                    <h2>Notes</h2>
-                    <p className="meta">A dedicated notes surface will be added in the next pass.</p>
-                  </div>
-                ) : null}
-
-                <Link className="link-button studio-inline-link" to={`/sessions/${sessionId}`}>
-                  <LogOut size={14} strokeWidth={2} />
-                  Back to session details
-                </Link>
-              </aside>
-            ) : null}
+        <aside className={chatPaneClassName}>
+          <div className="live-chat-panel__header">
+            <div className="live-chat-panel__titleblock">
+              <span className="eyebrow">Session chat</span>
+              <h2>{session?.subject || 'Conversation'}</h2>
+            </div>
+            <button aria-label="Close chat" className="live-chat-close-button" type="button" onClick={() => setIsChatPaneOpen(false)}>
+              <X size={18} strokeWidth={2} />
+            </button>
           </div>
-        </div>
+          <SessionChatPanel currentUser={currentUser} sessionId={sessionId} />
+        </aside>
       </div>
     </section>
   )
