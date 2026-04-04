@@ -1,5 +1,18 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import {
+  Activity,
+  FileText,
+  FolderOpen,
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  PanelRightClose,
+  PanelRightOpen,
+  RotateCcw,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react'
 
 import SessionChatPanel from '../components/SessionChatPanel.jsx'
 import useLocalStorage from '../hooks/useLocalStorage.js'
@@ -10,18 +23,18 @@ import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whit
 const BOARD_SYNC_INTERVAL_MS = 250
 const BOARD_SAVE_THROTTLE_MS = 120
 
-const CONTEXT_TABS = {
-  chat: 'Chat',
-  activity: 'Activity',
-  notes: 'Notes',
-}
+const CONTEXT_TABS = [
+  { key: 'chat', label: 'Chat', icon: MessageSquare },
+  { key: 'activity', label: 'Activity', icon: Activity },
+  { key: 'notes', label: 'Notes', icon: FileText },
+]
 
-const RAIL_SECTIONS = {
-  overview: 'Overview',
-  participants: 'Participants',
-  resources: 'Resources',
-  settings: 'Settings',
-}
+const RAIL_SECTIONS = [
+  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { key: 'participants', label: 'Participants', icon: Users },
+  { key: 'resources', label: 'Resources', icon: FolderOpen },
+  { key: 'settings', label: 'Settings', icon: SlidersHorizontal },
+]
 
 const ROOM_THEMES = {
   cobalt: {
@@ -88,6 +101,10 @@ const emptyBoardScene = {
   appState: {
     viewBackgroundColor: '#ffffff',
   },
+}
+
+function getRailSectionLabel(sectionKey) {
+  return RAIL_SECTIONS.find((section) => section.key === sectionKey)?.label || 'Overview'
 }
 
 function formatSessionTime(value) {
@@ -324,6 +341,7 @@ function LiveSessionPage({ currentUser }) {
   const shouldShowOverview = resolvedRoomPreferences.showOverview
   const chatPaneClassName = `card stack live-chat-panel live-chat-panel--studio ${isChatPaneOpen ? 'is-open' : 'is-closed'}`
   const roomStatusLabel = liveStatus?.status === 'live' ? 'Active' : 'Standby'
+  const ToggleContextPanelIcon = isChatPaneOpen ? PanelRightClose : PanelRightOpen
 
   return (
     <section className="page stack live-session-page live-session-studio" style={roomStyle}>
@@ -335,13 +353,18 @@ function LiveSessionPage({ currentUser }) {
         </div>
         <div className="live-room-topbar__status">
           <span className={`role-pill ${liveStatus?.status === 'live' ? 'live-pill' : ''}`}>{roomStatusLabel}</span>
-          <button className="button-secondary studio-chip" type="button" onClick={() => updateRoomPreference('showCustomizer', !roomPreferences.showCustomizer)}>
+          <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={() => updateRoomPreference('showCustomizer', !roomPreferences.showCustomizer)}>
+            <SlidersHorizontal size={16} strokeWidth={2} />
             {resolvedRoomPreferences.showCustomizer ? 'Hide controls' : 'Show controls'}
           </button>
-          <button className="button-secondary studio-chip" type="button" onClick={resetRoomPreferences}>
+          <button className="button-secondary studio-chip studio-chip--icon" type="button" onClick={resetRoomPreferences}>
+            <RotateCcw size={16} strokeWidth={2} />
             Reset room
           </button>
-          <Link className="button-secondary studio-chip" to={`/sessions/${sessionId}`}>Leave room</Link>
+          <Link className="button-secondary studio-chip studio-chip--icon" to={`/sessions/${sessionId}`}>
+            <LogOut size={16} strokeWidth={2} />
+            Leave room
+          </Link>
         </div>
       </header>
 
@@ -349,14 +372,19 @@ function LiveSessionPage({ currentUser }) {
 
       <div className="live-room-shell">
         <aside className="live-room-rail">
-          {Object.entries(RAIL_SECTIONS).map(([key, label]) => (
+          <div className="live-room-rail__header">
+            <span className="eyebrow">Workspace</span>
+          </div>
+          {RAIL_SECTIONS.map(({ key, label, icon: Icon }) => (
             <button
               className={`live-room-rail__button ${activeRailSection === key ? 'active' : ''}`}
               key={key}
               type="button"
               onClick={() => setActiveRailSection(key)}
+              title={label}
             >
-              {label}
+              <Icon aria-hidden="true" size={18} strokeWidth={2} />
+              <span>{label}</span>
             </button>
           ))}
         </aside>
@@ -453,7 +481,8 @@ function LiveSessionPage({ currentUser }) {
             <section className="card stack live-board-panel live-board-panel--studio">
           {shouldShowChatTools ? (
             <div className="live-pane-toggle-row">
-              <button className="button-secondary live-pane-toggle" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
+              <button className="button-secondary live-pane-toggle live-pane-toggle--icon" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
+                <ToggleContextPanelIcon size={16} strokeWidth={2} />
                 {isChatPaneOpen ? 'Close panel' : 'Open panel'}
               </button>
             </div>
@@ -482,14 +511,15 @@ function LiveSessionPage({ currentUser }) {
             {shouldRenderChatPane ? (
               <aside className={chatPaneClassName}>
                 <div className="live-context-panel__tabs">
-                  {Object.entries(CONTEXT_TABS).map(([key, label]) => (
+                  {CONTEXT_TABS.map(({ key, label, icon: Icon }) => (
                     <button
                       className={`live-context-panel__tab ${activeContextTab === key ? 'active' : ''}`}
                       key={key}
                       type="button"
                       onClick={() => setActiveContextTab(key)}
                     >
-                      {label}
+                      <Icon aria-hidden="true" size={16} strokeWidth={2} />
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>
@@ -516,7 +546,7 @@ function LiveSessionPage({ currentUser }) {
                     </div>
                     <div className="participant-chip">
                       <strong>Focus</strong>
-                      <span>{RAIL_SECTIONS[activeRailSection]}</span>
+                      <span>{getRailSectionLabel(activeRailSection)}</span>
                     </div>
                     <div className="participant-chip">
                       <strong>Updated</strong>
@@ -532,7 +562,10 @@ function LiveSessionPage({ currentUser }) {
                   </div>
                 ) : null}
 
-                <Link className="link-button" to={`/sessions/${sessionId}`}>Back to session details</Link>
+                <Link className="link-button studio-inline-link" to={`/sessions/${sessionId}`}>
+                  <LogOut size={14} strokeWidth={2} />
+                  Back to session details
+                </Link>
               </aside>
             ) : null}
           </div>

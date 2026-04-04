@@ -368,6 +368,10 @@
   padding-bottom: 4px;
 }
 
+.live-room-rail__header {
+  display: none;
+}
+
 .live-room-rail__button {
   flex: 0 0 auto;
   min-width: 120px;
@@ -379,7 +383,18 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.live-room-rail__button svg {
+  flex: 0 0 auto;
+}
+
+.live-room-rail__button span {
+  white-space: nowrap;
 }
 
 .live-room-rail__button.active {
@@ -449,6 +464,15 @@
   min-width: 148px;
 }
 
+.live-pane-toggle--icon,
+.studio-chip--icon,
+.studio-inline-link,
+.live-context-panel__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .live-board-panel--studio,
 .live-chat-panel--studio,
 .live-room-toolbar {
@@ -478,6 +502,7 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  justify-content: center;
 }
 
 .live-context-panel__tab.active {
@@ -514,6 +539,10 @@
 .studio-chip {
   width: auto;
   min-width: 132px;
+}
+
+.studio-chip--icon {
+  justify-content: center;
 }
 
 .studio-config-grid {
@@ -585,6 +614,10 @@
   justify-self: end;
 }
 
+.studio-inline-link {
+  align-self: flex-start;
+}
+
 .live-panel-placeholder {
   display: grid;
   place-items: center;
@@ -623,6 +656,10 @@
 
   .live-room-topbar__status .studio-chip {
     width: 100%;
+  }
+
+  .live-room-rail__button {
+    justify-content: center;
   }
 }
 
