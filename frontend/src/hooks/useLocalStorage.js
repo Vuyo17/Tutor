@@ -1,13 +1,25 @@
 import { useEffect, useState } from 'react'
 
+function parseStoredValue(storedValue, initialValue) {
+  try {
+    return JSON.parse(storedValue)
+  } catch {
+    if (typeof initialValue === 'string') {
+      return storedValue
+    }
+
+    return initialValue
+  }
+}
+
 function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => {
-    const storedValue = localStorage.getItem(key)
-    return storedValue ? JSON.parse(storedValue) : initialValue
+    const storedValue = window.localStorage.getItem(key)
+    return storedValue !== null ? parseStoredValue(storedValue, initialValue) : initialValue
   })
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value))
+    window.localStorage.setItem(key, JSON.stringify(value))
   }, [key, value])
 
   return [value, setValue]

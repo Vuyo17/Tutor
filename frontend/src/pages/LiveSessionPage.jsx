@@ -1,8 +1,14 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  LogOut,
+  Clock3,
+  Moon,
   MessageSquare,
+  Mic,
+  PhoneOff,
+  Settings,
+  Share2,
+  Sun,
   X,
 } from 'lucide-react'
 
@@ -13,6 +19,7 @@ import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whit
 
 const BOARD_SYNC_INTERVAL_MS = 250
 const BOARD_SAVE_THROTTLE_MS = 120
+const BOOK_STORAGE_PREFIX = 'tutorflow-whiteboard-book-'
 
 const ROOM_THEMES = {
   cobalt: {
@@ -66,6 +73,24 @@ const emptyBoardScene = {
   },
 }
 
+function normalizeSceneData(sceneData) {
+  return {
+    elements: Array.isArray(sceneData?.elements) ? sceneData.elements : [],
+    appState: {
+      ...emptyBoardScene.appState,
+      ...(sceneData?.appState || {}),
+    },
+  }
+}
+
+function replacePageScene(pages, pageIndex, sceneData) {
+  const safePages = Array.isArray(pages) && pages.length > 0 ? pages : [emptyBoardScene]
+  const safeIndex = Math.max(0, Math.min(pageIndex, safePages.length - 1))
+  const nextPages = [...safePages]
+  nextPages[safeIndex] = normalizeSceneData(sceneData)
+  return nextPages
+}
+
 function LiveSessionPage({ currentUser }) {
   const { sessionId } = useParams()
   const [isChatPaneOpen, setIsChatPaneOpen] = useState(false)
@@ -73,6 +98,10 @@ function LiveSessionPage({ currentUser }) {
   const [liveStatus, setLiveStatus] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [boardScene, setBoardScene] = useState(emptyBoardScene)
+  const [whiteboardMode, setWhiteboardMode] = useState('infinite')
+  const [bookPages, setBookPages] = useState([emptyBoardScene])
+  const [bookLinesEnabled, setBookLinesEnabled] = useState(true)
+  const [currentBookPage, setCurrentBookPage] = useState(0)
   const [boardMeta, setBoardMeta] = useState(null)
   const boardMetaRef = useRef(null)
   const saveTimerRef = useRef(null)
@@ -86,6 +115,12 @@ function LiveSessionPage({ currentUser }) {
 
   const themeConfig = ROOM_THEMES.slate
   const surfaceConfig = BOARD_SURFACES.canvas
+  const isTutor = currentUser.role === 'tutor'
+  const isLive = liveStatus?.status === 'live'
+  const roomTitle = session?.subject || 'Meeting session'
+  const activeBookPage = Math.max(0, Math.min(currentBookPage, Math.max(0, bookPages.length - 1)))
+  const activeSceneData = whiteboardMode === 'book' ? (bookPages[activeBookPage] || emptyBoardScene) : boardScene
+
   const roomStyle = {
     '--room-accent': themeConfig.accent,
     '--room-accent-soft': themeConfig.accentSoft,
@@ -93,6 +128,48 @@ function LiveSessionPage({ currentUser }) {
     '--room-board-background': surfaceConfig.boardBackground,
     '--room-board-border': surfaceConfig.boardBorder,
   }
+
+  useEffect(() => {
+    try {
+      const rawValue = window.localStorage.getItem(`${BOOK_STORAGE_PREFIX}${sessionId}`)
+      if (!rawValue) {
+        return
+      }
+
+      const parsed = JSON.parse(rawValue)
+      const parsedPages = Array.isArray(parsed?.pages) && parsed.pages.length > 0
+        ? parsed.pages.map((page) => normalizeSceneData(page))
+        : [emptyBoardScene]
+      const parsedMode = parsed?.mode === 'book' ? 'book' : 'infinite'
+      const parsedPageIndex = Number.isInteger(parsed?.pageIndex)
+        ? Math.max(0, Math.min(parsed.pageIndex, parsedPages.length - 1))
+        : 0
+      const parsedBookLinesEnabled = typeof parsed?.bookLinesEnabled === 'boolean'
+        ? parsed.bookLinesEnabled
+        : true
+
+      setWhiteboardMode(parsedMode)
+      setBookPages(parsedPages)
+      setBookLinesEnabled(parsedBookLinesEnabled)
+      setCurrentBookPage(parsedPageIndex)
+    } catch {
+      setWhiteboardMode('infinite')
+      setBookPages([emptyBoardScene])
+      setBookLinesEnabled(true)
+      setCurrentBookPage(0)
+    }
+  }, [sessionId])
+
+  useEffect(() => {
+    const payload = {
+      mode: whiteboardMode,
+      pages: bookPages,
+      bookLinesEnabled,
+      pageIndex: activeBookPage,
+    }
+
+    window.localStorage.setItem(`${BOOK_STORAGE_PREFIX}${sessionId}`, JSON.stringify(payload))
+  }, [activeBookPage, bookLinesEnabled, bookPages, sessionId, whiteboardMode])
 
   useEffect(() => {
     let intervalId
@@ -142,8 +219,13 @@ function LiveSessionPage({ currentUser }) {
           return
         }
 
+        const normalizedRemoteScene = normalizeSceneData(whiteboard.data || emptyBoardScene)
+
         startTransition(() => {
-          setBoardScene(whiteboard.data || emptyBoardScene)
+          setBoardScene(normalizedRemoteScene)
+          if (whiteboardMode === 'book') {
+            setBookPages((currentPages) => replacePageScene(currentPages, activeBookPage, normalizedRemoteScene))
+          }
           setBoardMeta(whiteboard)
         })
       } catch (error) {
@@ -161,7 +243,7 @@ function LiveSessionPage({ currentUser }) {
         window.clearInterval(intervalId)
       }
     }
-  }, [currentUser.id, currentUser.role, liveStatus?.status, sessionId])
+  }, [activeBookPage, currentUser.id, currentUser.role, liveStatus?.status, sessionId, whiteboardMode])
 
   useEffect(() => () => {
     if (saveTimerRef.current) {
@@ -226,9 +308,15 @@ function LiveSessionPage({ currentUser }) {
   }
 
   const handleSceneChange = (nextScene) => {
+    const normalizedNextScene = normalizeSceneData(nextScene)
+
+    if (whiteboardMode === 'book') {
+      setBookPages((currentPages) => replacePageScene(currentPages, activeBookPage, normalizedNextScene))
+    }
+
     if (currentUser.role !== 'tutor') {
       startTransition(() => {
-        setBoardScene(nextScene)
+        setBoardScene(normalizedNextScene)
       })
     }
 
@@ -236,7 +324,7 @@ function LiveSessionPage({ currentUser }) {
       return
     }
 
-    queueSceneSync(nextScene)
+    queueSceneSync(normalizedNextScene)
   }
 
   const handleClearBoard = async () => {
@@ -248,8 +336,13 @@ function LiveSessionPage({ currentUser }) {
 
     try {
       const whiteboard = await clearWhiteboard(sessionId, currentUser.id)
+      const normalizedScene = normalizeSceneData(whiteboard.data || emptyBoardScene)
+
       startTransition(() => {
-        setBoardScene(whiteboard.data || emptyBoardScene)
+        setBoardScene(normalizedScene)
+        if (whiteboardMode === 'book') {
+          setBookPages((currentPages) => replacePageScene(currentPages, activeBookPage, normalizedScene))
+        }
         setBoardMeta(whiteboard)
       })
     } catch (error) {
@@ -257,38 +350,135 @@ function LiveSessionPage({ currentUser }) {
     }
   }
 
-  const chatPaneClassName = `card stack live-chat-panel live-chat-panel--studio ${isChatPaneOpen ? 'is-open' : 'is-closed'}`
+  const isDarkTheme = document.documentElement.dataset.theme === 'dark'
+
+  const handleThemeToggle = () => {
+    const nextTheme = isDarkTheme ? 'light' : 'dark'
+    document.documentElement.dataset.theme = nextTheme
+    window.localStorage.setItem('tutorflow-theme', JSON.stringify(nextTheme))
+  }
+
+  const handleModeChange = (nextMode) => {
+    if (!isTutor || (nextMode !== 'book' && nextMode !== 'infinite') || nextMode === whiteboardMode) {
+      return
+    }
+
+    setWhiteboardMode(nextMode)
+
+    const sceneToSync = nextMode === 'book'
+      ? normalizeSceneData(bookPages[activeBookPage] || emptyBoardScene)
+      : normalizeSceneData(boardScene)
+
+    if (isLive) {
+      void queueSceneSync(sceneToSync)
+    }
+  }
+
+  const handleGoToPage = (targetIndex) => {
+    if (!isTutor || whiteboardMode !== 'book') {
+      return
+    }
+
+    const safeIndex = Math.max(0, Math.min(targetIndex, Math.max(0, bookPages.length - 1)))
+    const sceneToSync = normalizeSceneData(bookPages[safeIndex] || emptyBoardScene)
+
+    setCurrentBookPage(safeIndex)
+    setBoardScene(sceneToSync)
+
+    if (isLive) {
+      void queueSceneSync(sceneToSync)
+    }
+  }
+
+  const handleAddPage = () => {
+    if (!isTutor || whiteboardMode !== 'book') {
+      return
+    }
+
+    const nextPage = normalizeSceneData(emptyBoardScene)
+    setBookPages((currentPages) => {
+      const safePages = Array.isArray(currentPages) && currentPages.length > 0 ? currentPages : [emptyBoardScene]
+      const appendedPages = [...safePages, nextPage]
+      const nextIndex = appendedPages.length - 1
+      setCurrentBookPage(nextIndex)
+      setBoardScene(nextPage)
+      if (isLive) {
+        void queueSceneSync(nextPage)
+      }
+      return appendedPages
+    })
+  }
+
+  const handleToggleBookLines = () => {
+    if (!isTutor || whiteboardMode !== 'book') {
+      return
+    }
+
+    setBookLinesEnabled((currentValue) => !currentValue)
+  }
 
   return (
-    <section className="page stack live-session-page live-session-page--minimal live-session-studio" style={roomStyle}>
+    <section className="page stack live-session-page live-session-page--minimal live-session-studio teams-room" style={roomStyle}>
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
 
-      <div className="live-session-actions">
-        <Link aria-label="Leave session room" className="live-session-icon-button" to={`/sessions/${sessionId}`}>
-          <LogOut size={18} strokeWidth={2} />
-        </Link>
-        <button aria-label={isChatPaneOpen ? 'Close chat' : 'Open chat'} className="live-session-icon-button" type="button" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
-          <MessageSquare size={18} strokeWidth={2} />
-        </button>
-      </div>
+      <header className="teams-room__topbar">
+        <div className="teams-room__topbar-left">
+          <Clock3 size={16} strokeWidth={2} />
+          <span>01:31</span>
+        </div>
+
+        <div className="teams-room__topbar-right">
+          <button className={`teams-room__icon-button ${isChatPaneOpen ? 'is-active' : ''}`} type="button" aria-label="Open chat" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
+            <MessageSquare size={16} strokeWidth={2} />
+          </button>
+          <div className="teams-room__settings-stack">
+            <button className="teams-room__icon-button" type="button" aria-label="Open settings">
+              <Settings size={16} strokeWidth={2} />
+            </button>
+            <button className="teams-room__theme-under-settings" type="button" aria-label="Toggle dark mode" onClick={handleThemeToggle}>
+              {isDarkTheme ? <Sun size={12} strokeWidth={2} /> : <Moon size={12} strokeWidth={2} />}
+              <span>{isDarkTheme ? 'Light' : 'Dark'}</span>
+            </button>
+          </div>
+          <button className="teams-room__icon-button" type="button" aria-label="Open microphone settings">
+            <Mic size={16} strokeWidth={2} />
+          </button>
+          <button className="teams-room__icon-button" type="button" aria-label="Share screen">
+            <Share2 size={16} strokeWidth={2} />
+          </button>
+          <Link aria-label="Leave session room" className="teams-room__leave-button" to={`/sessions/${sessionId}`}>
+            <PhoneOff size={16} strokeWidth={2} />
+            Leave
+          </Link>
+        </div>
+      </header>
 
       <div className="live-session-canvas">
         <section className="live-session-canvas__board">
-          {liveStatus?.status === 'live' ? (
+          {isLive ? (
             <LiveWhiteboard
-              canEdit={currentUser.role === 'tutor'}
-              isLive={liveStatus?.status === 'live'}
+              bookLinesEnabled={bookLinesEnabled}
+              canEdit={isTutor}
+              canvasMode={whiteboardMode}
+              currentPage={activeBookPage}
+              isLive={isLive}
               minimal
+              onAddPage={handleAddPage}
               onClearBoard={handleClearBoard}
+              onModeChange={handleModeChange}
+              onNextPage={() => handleGoToPage(activeBookPage + 1)}
+              onPreviousPage={() => handleGoToPage(activeBookPage - 1)}
               onSceneChange={handleSceneChange}
-              sceneData={boardScene}
+              onToggleBookLines={handleToggleBookLines}
+              pageCount={bookPages.length}
+              sceneData={activeSceneData}
               theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
             />
           ) : (
             <div className="live-panel-placeholder live-panel-placeholder--fullscreen">
               <strong>Waiting for session start</strong>
               <p>
-                {currentUser.role === 'tutor'
+                {isTutor
                   ? 'Start the session from the details page to unlock the live workspace.'
                   : 'Your tutor needs to start the session before the whiteboard becomes active.'}
               </p>
@@ -296,17 +486,17 @@ function LiveSessionPage({ currentUser }) {
           )}
         </section>
 
-        <aside className={chatPaneClassName}>
-          <div className="live-chat-panel__header">
-            <div className="live-chat-panel__titleblock">
+        <aside className={`teams-room__chat-panel ${isChatPaneOpen ? 'is-open' : 'is-closed'}`}>
+          <div className="teams-room__chat-header">
+            <div className="teams-room__chat-title">
               <span className="eyebrow">Session chat</span>
-              <h2>{session?.subject || 'Conversation'}</h2>
+              <h2>{roomTitle}</h2>
             </div>
-            <button aria-label="Close chat" className="live-chat-close-button" type="button" onClick={() => setIsChatPaneOpen(false)}>
-              <X size={18} strokeWidth={2} />
+            <button className="teams-room__icon-button teams-room__icon-button--light" type="button" aria-label="Close chat" onClick={() => setIsChatPaneOpen(false)}>
+              <X size={15} strokeWidth={2} />
             </button>
           </div>
-          <SessionChatPanel currentUser={currentUser} sessionId={sessionId} />
+          <SessionChatPanel currentUser={currentUser} minimal sessionId={sessionId} />
         </aside>
       </div>
     </section>

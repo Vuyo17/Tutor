@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { SendHorizontal } from 'lucide-react'
 
 import useLocalStorage from '../hooks/useLocalStorage.js'
 import { getMessages, sendMessage } from '../services/messages.js'
 
-function SessionChatPanel({ currentUser, sessionId }) {
+function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
   const [messages, setMessages] = useState([])
   const [messageText, setMessageText] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
@@ -67,21 +68,32 @@ function SessionChatPanel({ currentUser, sessionId }) {
   }
 
   return (
-    <div className="stack session-chat-panel">
-      <div className="session-chat-panel__header">
-        <div className="session-chat-panel__titleblock">
-          <span className="eyebrow">Messaging</span>
-          <h3>Session conversation</h3>
-          <p>Keep questions, clarifications, and quick handoffs inside the workspace.</p>
+    <div className={`stack session-chat-panel ${minimal ? 'session-chat-panel--minimal' : ''}`}>
+      {minimal ? (
+        <div className="session-chat-panel__header session-chat-panel__header--minimal">
+          <div className="session-chat-panel__titleblock session-chat-panel__titleblock--minimal">
+            <h3>Conversation</h3>
+          </div>
+          <div className="session-chat-panel__status session-chat-panel__status--minimal">
+            <span className="session-chat-badge">{messages.length}</span>
+          </div>
         </div>
-        <div className="session-chat-panel__status">
-          <span className="session-chat-badge">{messages.length} messages</span>
-          <span className="session-chat-badge">{isSending ? 'Sending' : 'Live sync'}</span>
+      ) : (
+        <div className="session-chat-panel__header">
+          <div className="session-chat-panel__titleblock">
+            <span className="eyebrow">Messaging</span>
+            <h3>Session conversation</h3>
+            <p>Keep questions, clarifications, and quick handoffs inside the workspace.</p>
+          </div>
+          <div className="session-chat-panel__status">
+            <span className="session-chat-badge">{messages.length} messages</span>
+            <span className="session-chat-badge">{isSending ? 'Sending' : 'Live sync'}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
-      {successMessage ? <div className="success-banner">{successMessage}</div> : null}
+      {minimal ? null : successMessage ? <div className="success-banner">{successMessage}</div> : null}
 
       <div className="session-chat-stream live-chat-thread">
         {messages.length === 0 ? (
@@ -102,9 +114,9 @@ function SessionChatPanel({ currentUser, sessionId }) {
         <div ref={messageEndRef} />
       </div>
 
-      <form className="session-chat-composer" onSubmit={handleSubmit}>
+      <form className={`session-chat-composer ${minimal ? 'session-chat-composer--minimal' : ''}`} onSubmit={handleSubmit}>
         <label className="session-chat-composer__field">
-          <span className="eyebrow">Reply</span>
+          {minimal ? null : <span className="eyebrow">Reply</span>}
           <textarea
             className="textarea session-chat-composer__textarea"
             placeholder="Type your message"
@@ -113,10 +125,11 @@ function SessionChatPanel({ currentUser, sessionId }) {
             required
           />
         </label>
-        <div className="session-chat-composer__actions">
-          <p className="helper-text">Messages sync automatically for everyone in the room.</p>
+        <div className={`session-chat-composer__actions ${minimal ? 'session-chat-composer__actions--minimal' : ''}`}>
+          {minimal ? null : <p className="helper-text">Messages sync automatically for everyone in the room.</p>}
           <button className="button" type="submit" disabled={isSending}>
-            {isSending ? 'Sending...' : 'Send message'}
+            {minimal ? <SendHorizontal size={16} strokeWidth={2} /> : null}
+            {isSending ? 'Sending...' : minimal ? 'Send' : 'Send message'}
           </button>
         </div>
       </form>

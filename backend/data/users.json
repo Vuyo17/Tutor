@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "id": "user_1",
+    "name": "tutor",
+    "email": "tutor@gmail.com",
+    "password": "123456",
+    "role": "tutor",
+    "subjects": [],
+    "bio": "",
+    "createdAt": "2026-04-05T07:55:33.153987+00:00"
+  },
+  {
+    "id": "user_2",
+    "name": "student",
+    "email": "student@gmail.com",
+    "password": "123456",
+    "role": "student",
+    "subjects": [],
+    "bio": "",
+    "createdAt": "2026-04-05T07:58:29.412680+00:00"
+  }
+]

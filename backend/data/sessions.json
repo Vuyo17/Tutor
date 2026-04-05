@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": "session_1",
+    "tutorId": "user_1",
+    "subject": "maths",
+    "scheduledAt": "2026-04-05T09:56",
+    "description": "maths class",
+    "price": 0.0,
+    "durationMinutes": 60,
+    "liveStartedAt": "2026-04-05T07:58:57.244946+00:00"
+  }
+]

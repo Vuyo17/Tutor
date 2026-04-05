@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "id": "booking_1",
+    "sessionId": "session_1",
+    "studentId": "user_2",
+    "tutorId": "user_1",
+    "createdAt": "2026-04-05T07:58:43.027282+00:00"
+  }
+]
