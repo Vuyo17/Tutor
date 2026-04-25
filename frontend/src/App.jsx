@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import useLocalStorage from './hooks/useLocalStorage.js'
+import CalendarPage from './pages/CalendarPage.jsx'
 import ChatPage from './pages/ChatPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LiveSessionPage from './pages/LiveSessionPage.jsx'
@@ -119,6 +120,14 @@ function App() {
           element={(
             <ProtectedRoute user={currentUser}>
               <TutorProfilePage currentUser={currentUser} />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calendar"
+          element={(
+            <ProtectedRoute user={currentUser}>
+              <CalendarPage currentUser={currentUser} />
             </ProtectedRoute>
           )}
         />
