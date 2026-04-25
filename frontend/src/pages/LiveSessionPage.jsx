@@ -23,7 +23,7 @@ import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whit
 
 import './LiveSessionPage.css'
 
-const BOARD_SYNC_INTERVAL_MS = 250
+const BOARD_SYNC_INTERVAL_MS = 1000
 const BOARD_SAVE_THROTTLE_MS = 120
 
 const emptyBoardScene = {
@@ -81,6 +81,9 @@ function LiveSessionPage({ currentUser }) {
   const pendingSceneRef = useRef(null)
   const isSavingSceneRef = useRef(false)
   const lastSaveAtRef = useRef(0)
+  const isLoadingRoomRef = useRef(false)
+  const isLoadingWhiteboardRef = useRef(false)
+  const hasInitializedBoardToolRef = useRef(false)
 
   useEffect(() => {
     boardMetaRef.current = boardMeta
@@ -90,6 +93,12 @@ function LiveSessionPage({ currentUser }) {
   const isLive = liveStatus?.status === 'live'
   const canDraw = Boolean(isLive && liveStatus?.canJoin)
   const roomTitle = session?.subject || 'Live session'
+
+  useEffect(() => {
+    if (!isLive) {
+      hasInitializedBoardToolRef.current = false
+    }
+  }, [isLive, sessionId])
 
   useEffect(() => {
     if (!liveStatus?.startedAt) {
@@ -113,6 +122,12 @@ function LiveSessionPage({ currentUser }) {
     let intervalId
 
     const loadRoom = async () => {
+      if (isLoadingRoomRef.current || document.visibilityState !== 'visible') {
+        return
+      }
+
+      isLoadingRoomRef.current = true
+
       try {
         const sessionResult = await getSessionById(sessionId)
         setSession(sessionResult)
@@ -127,6 +142,8 @@ function LiveSessionPage({ currentUser }) {
         setLiveStatus(statusResult)
       } catch (error) {
         setErrorMessage(error.message)
+      } finally {
+        isLoadingRoomRef.current = false
       }
     }
 
@@ -150,6 +167,12 @@ function LiveSessionPage({ currentUser }) {
     let intervalId
 
     const loadWhiteboard = async () => {
+      if (isLoadingWhiteboardRef.current || document.visibilityState !== 'visible') {
+        return
+      }
+
+      isLoadingWhiteboardRef.current = true
+
       try {
         const whiteboard = await getWhiteboard(sessionId, currentUser.id)
 
@@ -165,6 +188,8 @@ function LiveSessionPage({ currentUser }) {
         })
       } catch (error) {
         setErrorMessage(error.message)
+      } finally {
+        isLoadingWhiteboardRef.current = false
       }
     }
 
@@ -376,7 +401,8 @@ function LiveSessionPage({ currentUser }) {
               onApiReady={(api) => {
                 whiteboardApiRef.current = api
                 setActiveTool(api?.getAppState?.()?.activeTool?.type || 'selection')
-                if (canDraw && typeof api?.setActiveTool === 'function') {
+                if (canDraw && !hasInitializedBoardToolRef.current && typeof api?.setActiveTool === 'function') {
+                  hasInitializedBoardToolRef.current = true
                   api.setActiveTool({ type: 'freedraw', locked: false })
                   setActiveTool('freedraw')
                 }

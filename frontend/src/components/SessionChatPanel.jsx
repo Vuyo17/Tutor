@@ -5,6 +5,7 @@ import useLocalStorage from '../hooks/useLocalStorage.js'
 import { getMessages, sendMessage } from '../services/messages.js'
 
 function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
+  const MESSAGE_POLL_INTERVAL_MS = 4000
   const [messages, setMessages] = useState([])
   const [messageText, setMessageText] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
@@ -12,11 +13,18 @@ function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
   const [isSending, setIsSending] = useState(false)
   const [lastSeenAt, setLastSeenAt] = useLocalStorage(`tutorflow-last-seen-${currentUser.id}-${sessionId}`, null)
   const messageEndRef = useRef(null)
+  const isLoadingMessagesRef = useRef(false)
 
   useEffect(() => {
     let intervalId
 
     const loadMessages = async () => {
+      if (isLoadingMessagesRef.current || document.visibilityState !== 'visible') {
+        return
+      }
+
+      isLoadingMessagesRef.current = true
+
       try {
         const result = await getMessages(sessionId, currentUser.id)
         const newestIncoming = [...result].reverse().find((message) => message.senderId !== currentUser.id)
@@ -29,11 +37,13 @@ function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
         setMessages(result)
       } catch (error) {
         setErrorMessage(error.message)
+      } finally {
+        isLoadingMessagesRef.current = false
       }
     }
 
     loadMessages()
-    intervalId = window.setInterval(loadMessages, 2000)
+    intervalId = window.setInterval(loadMessages, MESSAGE_POLL_INTERVAL_MS)
 
     return () => {
       window.clearInterval(intervalId)

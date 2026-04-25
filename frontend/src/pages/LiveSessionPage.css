@@ -134,7 +134,8 @@
 .live-board-stage-shell .whiteboard-shell,
 .live-board-stage-shell .whiteboard-focus-frame--minimal,
 .live-board-stage-shell .whiteboard-stage,
-.live-board-stage-shell .whiteboard-stage .excalidraw {
+.live-board-stage-shell .whiteboard-stage .excalidraw,
+.live-board-stage-shell .whiteboard-surface {
   min-height: 100%;
   height: 100%;
 }
