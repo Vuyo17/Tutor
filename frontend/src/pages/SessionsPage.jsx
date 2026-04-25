@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import SessionCard from '../components/SessionCard.jsx'
 import {
@@ -28,7 +28,7 @@ function SessionsPage({ currentUser }) {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true)
     setErrorMessage('')
 
@@ -44,11 +44,11 @@ function SessionsPage({ currentUser }) {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [dateFilter, subjectFilter])
 
   useEffect(() => {
     loadData()
-  }, [subjectFilter, dateFilter])
+  }, [loadData])
 
   const updateField = (fieldName, value) => {
     setFormValues((currentValues) => ({

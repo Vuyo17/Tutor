@@ -1,31 +1,82 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { getBookings } from '../services/bookings.js'
 import { getNotifications } from '../services/notifications.js'
 import { getSessions } from '../services/sessions.js'
-import { getTutors, updateProfile } from '../services/users.js'
+import { getTutors } from '../services/users.js'
 
-function DashboardPage({ currentUser, onLogout, onUserUpdated }) {
+import './DashboardPage.css'
+
+const STUDENT_NAV_ITEMS = ['Dashboard', 'Sessions', 'Materials', 'Messages', 'Progress']
+const TUTOR_NAV_ITEMS = ['Dashboard', 'My students', 'Schedule', 'Materials', 'Reports']
+const STUDENT_ASSIGNMENTS = [
+  { task: 'Integration practice set 4', subject: 'Calculus', due: 'Apr 27', status: 'Pending' },
+  { task: "Newton's laws worksheet", subject: 'Physics', due: 'Apr 29', status: 'Pending' },
+  { task: 'Quadratic equations quiz', subject: 'Algebra', due: 'Apr 18', status: 'Submitted' },
+]
+
+const STUDENT_ROLES = ['Grade 11', 'Grade 10', 'Grade 12']
+
+function formatTime(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return '--:--'
+  }
+
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+function formatShortDate(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return '--'
+  }
+
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
+}
+
+function formatDayLabel(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return '--'
+  }
+
+  const now = new Date()
+  const isToday = date.toDateString() === now.toDateString()
+  if (isToday) {
+    return 'Today'
+  }
+
+  return date.toLocaleDateString([], { weekday: 'short' })
+}
+
+function getInitials(name) {
+  return (name || '')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
+function isSameWeek(candidateDate, referenceDate) {
+  const startOfWeek = new Date(referenceDate)
+  startOfWeek.setHours(0, 0, 0, 0)
+  startOfWeek.setDate(referenceDate.getDate() - referenceDate.getDay())
+
+  const endOfWeek = new Date(startOfWeek)
+  endOfWeek.setDate(startOfWeek.getDate() + 7)
+
+  return candidateDate >= startOfWeek && candidateDate < endOfWeek
+}
+
+function DashboardPage({ currentUser, onLogout }) {
   const [bookings, setBookings] = useState([])
   const [notifications, setNotifications] = useState([])
   const [sessions, setSessions] = useState([])
   const [tutors, setTutors] = useState([])
   const [errorMessage, setErrorMessage] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
-  const [profileForm, setProfileForm] = useState({
-    name: currentUser.name,
-    subjects: (currentUser.subjects || []).join(', '),
-    bio: currentUser.bio || '',
-  })
-
-  useEffect(() => {
-    setProfileForm({
-      name: currentUser.name,
-      subjects: (currentUser.subjects || []).join(', '),
-      bio: currentUser.bio || '',
-    })
-  }, [currentUser.bio, currentUser.name, currentUser.subjects])
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -48,168 +99,307 @@ function DashboardPage({ currentUser, onLogout, onUserUpdated }) {
     loadDashboard()
   }, [currentUser.id, currentUser.role])
 
-  const bookedStudentsCount = bookings.length
-  const availableTutorCount = tutors.length
-  const reminderItems = (currentUser.role === 'tutor' ? sessions : bookings.map((booking) => booking.session)).filter((session) => {
-    const sessionDate = new Date(session.scheduledAt)
-    const now = new Date()
-    const hoursUntil = (sessionDate.getTime() - now.getTime()) / (1000 * 60 * 60)
-    return hoursUntil > 0 && hoursUntil <= 24
+  const dashboardSessions = useMemo(() => {
+    if (currentUser.role === 'tutor') {
+      return sessions
+    }
+
+    return bookings.map((booking) => booking.session)
+  }, [bookings, currentUser.role, sessions])
+
+  const sortedSessions = useMemo(
+    () => [...dashboardSessions].sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)),
+    [dashboardSessions],
+  )
+
+  const now = new Date()
+  const sessionsToday = sortedSessions.filter((session) => {
+    const date = new Date(session.scheduledAt)
+    return date.toDateString() === now.toDateString()
   })
 
-  const handleProfileSubmit = async (event) => {
-    event.preventDefault()
-    setErrorMessage('')
-    setSuccessMessage('')
+  const sessionsThisWeek = sortedSessions.filter((session) => isSameWeek(new Date(session.scheduledAt), now))
+  const hoursThisWeek = sessionsThisWeek.reduce((total, session) => total + ((session.durationMinutes || 60) / 60), 0)
 
-    try {
-      const updatedUser = await updateProfile(currentUser.id, profileForm)
-      onUserUpdated(updatedUser)
-      setSuccessMessage('Profile updated.')
-    } catch (error) {
-      setErrorMessage(error.message)
+  const upcomingSessions = sortedSessions.filter((session) => new Date(session.scheduledAt) >= now).slice(0, 3)
+
+  const assignedStudents = useMemo(() => {
+    if (currentUser.role !== 'tutor') {
+      return []
     }
+
+    const map = new Map()
+
+    sessions.forEach((session, index) => {
+      if (!session.booking?.studentId) {
+        return
+      }
+
+      if (!map.has(session.booking.studentId)) {
+        map.set(session.booking.studentId, {
+          id: session.booking.studentId,
+          name: session.booking.studentName,
+          role: STUDENT_ROLES[index % STUDENT_ROLES.length],
+          subject: session.subject,
+          nextSession: session.scheduledAt,
+        })
+      }
+    })
+
+    return [...map.values()].slice(0, 4)
+  }, [currentUser.role, sessions])
+
+  const primaryTutor = useMemo(() => {
+    const fromBookedSession = bookings.find((booking) => booking.session?.tutor)?.session?.tutor
+    if (fromBookedSession) {
+      return fromBookedSession
+    }
+
+    return tutors[0] || null
+  }, [bookings, tutors])
+
+  const tutorSubjects = useMemo(() => {
+    if (!primaryTutor) {
+      return 'General support'
+    }
+
+    const subjects = primaryTutor.subjects || []
+    if (subjects.length > 0) {
+      return subjects.join(', ')
+    }
+
+    return 'Algebra, Calculus'
+  }, [primaryTutor])
+
+  const studentStats = {
+    sessionsCompleted: bookings.length,
+    hoursStudied: (hoursThisWeek || 0).toFixed(1),
+    averageGrade: 'B+',
+    assignmentsDue: STUDENT_ASSIGNMENTS.filter((item) => item.status === 'Pending').length,
   }
 
+  const tutorStats = {
+    activeStudents: assignedStudents.length,
+    sessionsToday: sessionsToday.length,
+    hoursThisWeek: hoursThisWeek.toFixed(1),
+    pendingReports: Math.max(1, notifications.length),
+  }
+
+  const navItems = currentUser.role === 'tutor' ? TUTOR_NAV_ITEMS : STUDENT_NAV_ITEMS
+  const avatarInitials = getInitials(currentUser.name)
+  const topLine = currentUser.role === 'tutor'
+    ? `You have ${assignedStudents.length} students assigned and ${sessionsToday.length} sessions today`
+    : `You have ${sessionsToday.length} session${sessionsToday.length === 1 ? '' : 's'} today and ${sessionsThisWeek.length} this week`
+
   return (
-    <section className="page stack">
-      <header className="page-header">
-        <span className="eyebrow">Dashboard</span>
-        <h1>Your tutoring hub</h1>
-        <p>Signed in as {currentUser.name}. Your role determines the tools and data shown here.</p>
+    <section className="dashboard-page">
+      <header className="dashboard-topbar">
+        <div className="dashboard-brand-block">
+          <div className="dashboard-brand-mark">T</div>
+          <strong>TutorHub</strong>
+          {currentUser.role === 'tutor' ? <span className="dashboard-role-pill">Tutor</span> : null}
+        </div>
+
+        <nav className="dashboard-nav" aria-label="Dashboard sections">
+          {navItems.map((item, index) => (
+            <button key={item} type="button" className={index === 0 ? 'is-active' : ''}>{item}</button>
+          ))}
+        </nav>
+
+        <button className="dashboard-avatar" type="button" onClick={onLogout} title="Log out">
+          {avatarInitials}
+        </button>
       </header>
 
-      {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
-  {successMessage ? <div className="success-banner">{successMessage}</div> : null}
+      <div className="dashboard-body">
+        <header className="dashboard-heading">
+          <h1>{currentUser.role === 'tutor' ? `Good afternoon, ${currentUser.name}` : `Welcome back, ${currentUser.name}`}</h1>
+          <p>{topLine}</p>
+        </header>
 
-      <section className="stats-grid">
-        <article className="stat-tile">
-          <strong>{currentUser.role === 'tutor' ? sessions.length : bookings.length}</strong>
-          <span className="meta">{currentUser.role === 'tutor' ? 'Sessions created' : 'Booked sessions'}</span>
-        </article>
-        <article className="stat-tile">
-          <strong>{currentUser.role === 'tutor' ? bookedStudentsCount : sessions.length}</strong>
-          <span className="meta">{currentUser.role === 'tutor' ? 'Students enrolled' : 'Available sessions'}</span>
-        </article>
-        <article className="stat-tile">
-          <strong>{currentUser.role === 'tutor' ? notifications.length : availableTutorCount}</strong>
-          <span className="meta">{currentUser.role === 'tutor' ? 'Recent alerts' : 'Available tutors'}</span>
-        </article>
-      </section>
+        {errorMessage ? <div className="dashboard-error">{errorMessage}</div> : null}
 
-      <div className="card-grid">
-        <article className="card stack">
-          <div className="row-start">
-            <div className="stack">
-              <span className="role-pill">{currentUser.role}</span>
-              <h2>{currentUser.name}</h2>
-              <p>{currentUser.email}</p>
-            </div>
-            <button className="button-secondary" type="button" onClick={onLogout}>Log out</button>
-          </div>
-          <div className="badge-row">
-            {(currentUser.subjects || []).map((subject) => (
-              <span className="badge" key={subject}>{subject}</span>
-            ))}
-          </div>
-          <p>{currentUser.bio || 'Add a short bio during registration to describe your learning goals or tutoring style.'}</p>
-        </article>
-
-        <article className="card stack">
-          <h2>{currentUser.role === 'tutor' ? 'Tutor tools' : 'Student tools'}</h2>
-          <p>
-            {currentUser.role === 'tutor'
-              ? 'Create sessions, manage enrolled students, and respond to messages.'
-              : 'Browse tutors, book upcoming sessions, and join session chats.'}
-          </p>
-          <p className="meta">Next milestones attach live session, booking, and review data to this dashboard.</p>
-        </article>
-
-        <article className="card stack">
-          <h2>Profile</h2>
-          <form className="form-stack" onSubmit={handleProfileSubmit}>
-            <input className="input" value={profileForm.name} onChange={(event) => setProfileForm((currentForm) => ({ ...currentForm, name: event.target.value }))} />
-            <input className="input" placeholder="Subjects, comma separated" value={profileForm.subjects} onChange={(event) => setProfileForm((currentForm) => ({ ...currentForm, subjects: event.target.value }))} />
-            <textarea className="textarea" placeholder="Bio" value={profileForm.bio} onChange={(event) => setProfileForm((currentForm) => ({ ...currentForm, bio: event.target.value }))} />
-            <button className="button" type="submit">Save profile</button>
-          </form>
-        </article>
-
-        <article className="card stack">
-          <h2>Reminders</h2>
-          {reminderItems.length === 0 ? <p>No sessions in the next 24 hours.</p> : null}
-          {reminderItems.map((session) => (
-            <div className="row-start" key={session.id}>
-              <div className="stack">
-                <p>{session.subject}</p>
-                <p className="meta">{new Date(session.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
-              </div>
-              <Link className="link-button" to={`/sessions/${session.id}`}>Open</Link>
-            </div>
-          ))}
-        </article>
-
-        <article className="card stack">
-          <h2>Notifications</h2>
-          {notifications.length === 0 ? <p>No new alerts yet.</p> : null}
-          {notifications.map((notification) => (
-            <div className="row-start" key={notification.id}>
-              <div className="stack">
-                <p>{notification.message}</p>
-                <p className="meta">{new Date(notification.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
-              </div>
-              <Link className="link-button" to={`/sessions/${notification.sessionId}`}>Open</Link>
-            </div>
-          ))}
-        </article>
+        <section className="dashboard-stat-grid">
+          {currentUser.role === 'tutor' ? (
+            <>
+              <article className="dashboard-stat-card">
+                <span>Active students</span>
+                <strong>{tutorStats.activeStudents}</strong>
+              </article>
+              <article className="dashboard-stat-card">
+                <span>Sessions today</span>
+                <strong>{tutorStats.sessionsToday}</strong>
+              </article>
+              <article className="dashboard-stat-card">
+                <span>Hours this week</span>
+                <strong>{tutorStats.hoursThisWeek}</strong>
+              </article>
+              <article className="dashboard-stat-card">
+                <span>Pending reports</span>
+                <strong>{tutorStats.pendingReports}</strong>
+              </article>
+            </>
+          ) : (
+            <>
+              <article className="dashboard-stat-card">
+                <span>Sessions completed</span>
+                <strong>{studentStats.sessionsCompleted}</strong>
+              </article>
+              <article className="dashboard-stat-card">
+                <span>Hours studied</span>
+                <strong>{studentStats.hoursStudied}</strong>
+              </article>
+              <article className="dashboard-stat-card">
+                <span>Average grade</span>
+                <strong>{studentStats.averageGrade}</strong>
+              </article>
+              <article className="dashboard-stat-card">
+                <span>Assignments due</span>
+                <strong>{studentStats.assignmentsDue}</strong>
+              </article>
+            </>
+          )}
+        </section>
 
         {currentUser.role === 'tutor' ? (
-          <article className="card stack">
-            <h2>Your sessions</h2>
-            {sessions.length === 0 ? <p>No sessions created yet.</p> : null}
-            {sessions.map((session) => (
-              <div className="row-start" key={session.id}>
-                <div className="stack">
-                  <p>{session.subject}</p>
-                  <p className="meta">
-                    {new Date(session.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-                    {session.booking ? ` · ${session.booking.studentName}` : ' · Waiting for bookings'}
-                  </p>
-                </div>
-                <Link className="link-button" to={`/sessions/${session.id}`}>View</Link>
+          <section className="dashboard-split-grid">
+            <article className="dashboard-panel">
+              <div className="dashboard-panel-header">
+                <h2>My assigned students</h2>
+                <span>Assigned by admin</span>
               </div>
-            ))}
-          </article>
-        ) : (
-          <article className="card stack">
-            <h2>Booked sessions</h2>
-            {bookings.length === 0 ? <p>You have not booked any sessions yet.</p> : null}
-            {bookings.map((booking) => (
-              <div className="row-start" key={booking.id}>
-                <div className="stack">
-                  <p>{booking.session.subject}</p>
-                  <p className="meta">{booking.session.tutor?.name} · {new Date(booking.session.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
-                </div>
-                <Link className="link-button" to={`/sessions/${booking.session.id}`}>View</Link>
-              </div>
-            ))}
-          </article>
-        )}
 
-        {currentUser.role === 'student' ? (
-          <article className="card stack">
-            <h2>Available tutors</h2>
-            {tutors.map((tutor) => (
-              <div className="row-start" key={tutor.id}>
-                <div className="stack">
-                  <p>{tutor.name}</p>
-                  <p className="meta">{(tutor.subjects || []).join(', ') || 'General support'}</p>
+              {assignedStudents.length === 0 ? <p className="dashboard-empty">No students assigned yet.</p> : null}
+
+              {assignedStudents.map((student, index) => (
+                <div className="dashboard-student-row" key={student.id}>
+                  <div className="dashboard-student-avatar">{getInitials(student.name)}</div>
+                  <div>
+                    <h3>{student.name}</h3>
+                    <p>{student.role} · {student.subject}</p>
+                  </div>
+                  <div className="dashboard-student-meta">
+                    <strong>{formatDayLabel(student.nextSession)} {formatTime(student.nextSession)}</strong>
+                    <span>{index === 0 ? 'Online now' : 'Last seen recently'}</span>
+                  </div>
                 </div>
-                <Link className="link-button" to="/sessions">Browse</Link>
+              ))}
+            </article>
+
+            <article className="dashboard-panel">
+              <div className="dashboard-panel-header">
+                <h2>Today's schedule</h2>
               </div>
-            ))}
-          </article>
-        ) : null}
+
+              {upcomingSessions.length === 0 ? <p className="dashboard-empty">No upcoming sessions today.</p> : null}
+
+              {upcomingSessions.map((session, index) => (
+                <div className={`dashboard-schedule-row ${index === 0 ? 'is-highlight' : ''}`} key={session.id}>
+                  <span>{formatTime(session.scheduledAt)}</span>
+                  <div>
+                    <h3>{session.subject}</h3>
+                    <p>with {session.booking?.studentName || 'Booked student'}</p>
+                  </div>
+                </div>
+              ))}
+            </article>
+          </section>
+        ) : (
+          <>
+            <section className="dashboard-split-grid">
+              <article className="dashboard-panel">
+                <div className="dashboard-panel-header">
+                  <h2>Your tutor</h2>
+                  <span className="dashboard-tag">Assigned</span>
+                </div>
+
+                {primaryTutor ? (
+                  <>
+                    <div className="dashboard-tutor-profile">
+                      <div className="dashboard-student-avatar is-tutor">{getInitials(primaryTutor.name)}</div>
+                      <div>
+                        <h3>{primaryTutor.name}</h3>
+                        <p>{tutorSubjects}</p>
+                      </div>
+                    </div>
+
+                    <dl className="dashboard-key-values">
+                      <div>
+                        <dt>Subjects</dt>
+                        <dd>{tutorSubjects}</dd>
+                      </div>
+                      <div>
+                        <dt>Assigned since</dt>
+                        <dd>{formatShortDate(new Date())}</dd>
+                      </div>
+                      <div>
+                        <dt>Status</dt>
+                        <dd className="is-available">Available</dd>
+                      </div>
+                    </dl>
+
+                    <div className="dashboard-actions-row">
+                      <Link className="dashboard-secondary-link" to="/sessions">Message</Link>
+                      <Link className="dashboard-primary-link" to={upcomingSessions[0] ? `/sessions/${upcomingSessions[0].id}/live` : '/sessions'}>Join session</Link>
+                    </div>
+                  </>
+                ) : (
+                  <p className="dashboard-empty">No tutor assigned yet.</p>
+                )}
+              </article>
+
+              <article className="dashboard-panel">
+                <div className="dashboard-panel-header">
+                  <h2>Upcoming sessions</h2>
+                  <Link className="dashboard-view-all" to="/sessions">View all</Link>
+                </div>
+
+                {upcomingSessions.length === 0 ? <p className="dashboard-empty">No upcoming sessions.</p> : null}
+
+                {upcomingSessions.map((session, index) => (
+                  <div className={`dashboard-upcoming-row ${index === 0 ? 'is-highlight' : ''}`} key={session.id}>
+                    <div>
+                      <h3>{session.subject}</h3>
+                      <p>{formatTime(session.scheduledAt)} · {session.tutor?.name || primaryTutor?.name || 'Tutor'}</p>
+                    </div>
+                    <span>{formatDayLabel(session.scheduledAt)}</span>
+                  </div>
+                ))}
+              </article>
+            </section>
+
+            <article className="dashboard-panel dashboard-panel-table">
+              <div className="dashboard-panel-header">
+                <h2>Recent assignments</h2>
+              </div>
+
+              <table>
+                <thead>
+                  <tr>
+                    <th>Task</th>
+                    <th>Subject</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {STUDENT_ASSIGNMENTS.map((item) => (
+                    <tr key={item.task}>
+                      <td>{item.task}</td>
+                      <td>{item.subject}</td>
+                      <td>{item.due}</td>
+                      <td>
+                        <span className={`dashboard-status-pill ${item.status === 'Submitted' ? 'is-submitted' : 'is-pending'}`}>
+                          {item.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </article>
+          </>
+        )}
       </div>
     </section>
   )

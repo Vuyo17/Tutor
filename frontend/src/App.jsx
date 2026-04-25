@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
-import MobileFrame from './components/MobileFrame.jsx'
 import useLocalStorage from './hooks/useLocalStorage.js'
 import ChatPage from './pages/ChatPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
@@ -29,11 +28,10 @@ function PublicRoute({ user, children }) {
 
 function App() {
   const [currentUser, setCurrentUser] = useLocalStorage('tutorflow-user', null)
-  const [theme, setTheme] = useLocalStorage('tutorflow-theme', 'light')
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
+    document.documentElement.dataset.theme = 'light'
+  }, [])
 
   const handleAuthSuccess = (user) => {
     setCurrentUser(user)
@@ -48,15 +46,7 @@ function App() {
   }
 
   return (
-    <MobileFrame>
-      <button
-        className="theme-toggle"
-        type="button"
-        onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-      >
-        {theme === 'light' ? 'Dark mode' : 'Light mode'}
-      </button>
-
+    <div className="desktop-shell">
       <Routes>
         <Route
           path="/login"
@@ -116,15 +106,7 @@ function App() {
         />
         <Route path="*" element={<Navigate to={currentUser ? '/dashboard' : '/login'} replace />} />
       </Routes>
-
-      {currentUser ? (
-        <nav className="bottom-nav" aria-label="Main navigation">
-          <NavLink to="/dashboard">Dashboard</NavLink>
-          <NavLink to="/sessions">Sessions</NavLink>
-          <NavLink to="/dashboard">Account</NavLink>
-        </nav>
-      ) : null}
-    </MobileFrame>
+    </div>
   )
 }
 
