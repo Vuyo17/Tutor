@@ -21,7 +21,14 @@ function SessionCard({ currentUser, onDelete, onEdit, session }) {
           <span className="badge">{session.subject}</span>
           <h3>{session.tutor?.name || 'Tutor unavailable'}</h3>
           <p className="meta">{formatSessionTime(session.scheduledAt)} · {session.durationMinutes} mins</p>
-          <p className="meta">Rating: {session.tutor?.averageRating || 0} / 5 ({session.tutor?.reviewCount || 0})</p>
+          <p className="meta">
+            <span className="inline-stars">
+              {[1,2,3,4,5].map((n) => (
+                <span key={n} className={n <= Math.round(session.tutor?.averageRating || 0) ? 'star star--filled' : 'star'}>★</span>
+              ))}
+            </span>
+            {' '}{(session.tutor?.averageRating || 0).toFixed(1)} ({session.tutor?.reviewCount || 0})
+          </p>
         </div>
         <div className="stack" style={{ alignItems: 'flex-end' }}>
           <span className="role-pill">${Number(session.price || 0).toFixed(0)}</span>

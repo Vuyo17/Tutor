@@ -219,7 +219,14 @@ function SessionDetailsPage({ currentUser }) {
           <h2>{session.tutor?.name || 'Tutor unavailable'}</h2>
           <p>{session.description}</p>
           <p className="meta">{formatSessionTime(session.scheduledAt)} · {session.durationMinutes} mins · ${Number(session.price || 0).toFixed(0)}</p>
-          <p className="meta">Tutor rating: {session.tutor?.averageRating || 0} / 5 ({session.tutor?.reviewCount || 0} reviews)</p>
+          <p className="meta">
+            <span className="inline-stars">
+              {[1,2,3,4,5].map((n) => (
+                <span key={n} className={n <= Math.round(session.tutor?.averageRating || 0) ? 'star star--filled' : 'star'}>★</span>
+              ))}
+            </span>
+            {' '}{(session.tutor?.averageRating || 0).toFixed(1)} / 5 ({session.tutor?.reviewCount || 0} reviews)
+          </p>
           <div className="badge-row">
             {(session.tutor?.subjects || []).map((subject) => (
               <span className="badge" key={subject}>{subject}</span>
@@ -269,13 +276,20 @@ function SessionDetailsPage({ currentUser }) {
           {currentUser.role === 'student' && isBookedByCurrentStudent && sessionHasEnded && !hasSubmittedReview ? (
             <form className="form-stack" onSubmit={handleReviewSubmit}>
               <h3>Rate this tutor</h3>
-              <select className="select" value={reviewForm.rating} onChange={(event) => setReviewForm((currentForm) => ({ ...currentForm, rating: event.target.value }))}>
-                <option value="5">5 stars</option>
-                <option value="4">4 stars</option>
-                <option value="3">3 stars</option>
-                <option value="2">2 stars</option>
-                <option value="1">1 star</option>
-              </select>
+              <div className="star-picker" role="group" aria-label="Rating">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`star-picker-btn${Number(reviewForm.rating) >= n ? ' star-picker-btn--on' : ''}`}
+                    onClick={() => setReviewForm((f) => ({ ...f, rating: String(n) }))}
+                    aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                  >
+                    ★
+                  </button>
+                ))}
+                <span className="star-picker-label">{reviewForm.rating} / 5</span>
+              </div>
               <textarea className="textarea" placeholder="Share your feedback" value={reviewForm.comment} onChange={(event) => setReviewForm((currentForm) => ({ ...currentForm, comment: event.target.value }))} />
               <button className="button" type="submit">Submit review</button>
             </form>
@@ -311,7 +325,11 @@ function SessionDetailsPage({ currentUser }) {
               {reviews.map((review) => (
                 <article className="chat-bubble" key={review.id}>
                   <strong>{review.studentName}</strong>
-                  <p>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
+                  <p className="review-stars">
+                    {[1,2,3,4,5].map((n) => (
+                      <span key={n} className={n <= review.rating ? 'star star--filled' : 'star'}>★</span>
+                    ))}
+                  </p>
                   <p>{review.comment || 'No written feedback provided.'}</p>
                 </article>
               ))}
