@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
-import { bookSession } from '../services/bookings.js'
+import { bookSession, payForBooking } from '../services/bookings.js'
 import { createReview, getReviews } from '../services/reviews.js'
 import { getLiveSessionStatus, getSessionById, startLiveSession } from '../services/sessions.js'
 
@@ -10,6 +10,68 @@ function formatSessionTime(value) {
     dateStyle: 'full',
     timeStyle: 'short',
   })
+}
+
+function PaymentModal({ session, booking, currentUser, onPaid, onClose }) {
+  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242')
+  const [expiry, setExpiry] = useState('12/28')
+  const [cvv, setCvv] = useState('123')
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [error, setError] = useState('')
+
+  const handlePay = async (e) => {
+    e.preventDefault()
+    setIsProcessing(true)
+    setError('')
+
+    try {
+      // Simulate payment processing delay (no real gateway in demo)
+      await new Promise((res) => setTimeout(res, 1200))
+      const result = await payForBooking(booking.id, currentUser.id)
+      onPaid(result)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  return (
+    <div className="payment-modal-overlay">
+      <div className="payment-modal card stack">
+        <div className="payment-modal-header">
+          <h2>Complete payment</h2>
+          <button type="button" className="payment-modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="payment-summary">
+          <p className="payment-summary-subject">{session.subject}</p>
+          <p className="payment-summary-amount">${Number(session.price || 0).toFixed(2)}</p>
+          <p className="payment-summary-meta">{session.durationMinutes} min session · {formatSessionTime(session.scheduledAt)}</p>
+        </div>
+        {error && <div className="error-banner">{error}</div>}
+        <form className="form-stack" onSubmit={handlePay}>
+          <label className="form-label">
+            Card number
+            <input className="input" value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} placeholder="1234 5678 9012 3456" required />
+          </label>
+          <div className="payment-card-row">
+            <label className="form-label">
+              Expiry
+              <input className="input" value={expiry} onChange={(e) => setExpiry(e.target.value)} placeholder="MM/YY" required />
+            </label>
+            <label className="form-label">
+              CVV
+              <input className="input" value={cvv} onChange={(e) => setCvv(e.target.value)} placeholder="123" required />
+            </label>
+          </div>
+          <p className="helper-text">This is a demo — no real card data is processed.</p>
+          <button className="button" type="submit" disabled={isProcessing}>
+            {isProcessing ? 'Processing...' : `Pay $${Number(session.price || 0).toFixed(2)}`}
+          </button>
+        </form>
+      </div>
+    </div>
+  )
 }
 
 function SessionDetailsPage({ currentUser }) {
@@ -23,6 +85,8 @@ function SessionDetailsPage({ currentUser }) {
   const [isBooking, setIsBooking] = useState(false)
   const [isStartingLiveSession, setIsStartingLiveSession] = useState(false)
   const [reviewForm, setReviewForm] = useState({ rating: '5', comment: '' })
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [pendingBooking, setPendingBooking] = useState(null)
 
   useEffect(() => {
     const loadSession = async () => {
@@ -53,16 +117,25 @@ function SessionDetailsPage({ currentUser }) {
     setSuccessMessage('')
 
     try {
-      const updatedSession = await bookSession({
+      const result = await bookSession({
         sessionId,
         studentId: currentUser.id,
       })
+      const { booking, session: updatedSession } = result
       setSession(updatedSession)
+
       if (updatedSession.booking && updatedSession.booking.studentId === currentUser.id) {
         const statusResult = await getLiveSessionStatus(sessionId, currentUser.id)
         setLiveStatus(statusResult)
       }
-      setSuccessMessage('Session booked successfully. You can now access the session chat.')
+
+      // If session has a price, show payment modal
+      if (Number(updatedSession.price || 0) > 0 && booking?.paymentStatus === 'pending') {
+        setPendingBooking(booking)
+        setShowPaymentModal(true)
+      } else {
+        setSuccessMessage('Session booked successfully. You can now access the session chat.')
+      }
     } catch (error) {
       setErrorMessage(error.message)
     } finally {
@@ -70,14 +143,13 @@ function SessionDetailsPage({ currentUser }) {
     }
   }
 
-  const handleStartLiveSession = async () => {
-    setIsStartingLiveSession(true)
-    setErrorMessage('')
-    setSuccessMessage('')
-
-    try {
-      const result = await startLiveSession(sessionId, currentUser.id)
-      setSession(result.session)
+  const handlePaymentComplete = async (result) => {
+    setShowPaymentModal(false)
+    setPendingBooking(null)
+    const refreshed = await getSessionById(sessionId)
+    setSession(refreshed)
+    setSuccessMessage(`Payment confirmed! $${Number(session?.price || 0).toFixed(2)} paid. Your session is confirmed.`)
+  }
       setLiveStatus(result.status)
       navigate(`/sessions/${sessionId}/live`)
     } catch (error) {
@@ -122,6 +194,15 @@ function SessionDetailsPage({ currentUser }) {
 
   return (
     <section className="page stack">
+      {showPaymentModal && session && pendingBooking ? (
+        <PaymentModal
+          booking={pendingBooking}
+          currentUser={currentUser}
+          session={session}
+          onClose={() => setShowPaymentModal(false)}
+          onPaid={handlePaymentComplete}
+        />
+      ) : null}
       <header className="page-header">
         <span className="eyebrow">Details</span>
         <h1>Session details</h1>
@@ -149,16 +230,35 @@ function SessionDetailsPage({ currentUser }) {
               {currentUser.role === 'tutor'
                 ? `Booked by ${session.booking.studentName}`
                 : isBookedByCurrentStudent
-                  ? 'You have booked this session.'
+                  ? (
+                    <>
+                      You have booked this session.
+                      {' '}
+                      {session.booking.paymentStatus === 'paid' && <span className="badge badge--success">✓ Paid</span>}
+                      {session.booking.paymentStatus === 'pending' && <span className="badge badge--warning">Payment pending</span>}
+                    </>
+                  )
                   : 'This session is no longer available.'}
             </p>
+          ) : null}
+          {currentUser.role === 'student' && isBookedByCurrentStudent && session.booking?.paymentStatus === 'pending' ? (
+            <button
+              className="button"
+              type="button"
+              onClick={() => {
+                setPendingBooking(session.booking)
+                setShowPaymentModal(true)
+              }}
+            >
+              Complete payment — ${Number(session.price || 0).toFixed(2)}
+            </button>
           ) : null}
           {session.liveSession?.startedAt ? (
             <div className="success-banner">Live session started. Participants can join now.</div>
           ) : null}
           {currentUser.role === 'student' && !session.booking ? (
             <button className="button" type="button" disabled={isBooking} onClick={handleBooking}>
-              {isBooking ? 'Booking...' : 'Book session'}
+              {isBooking ? 'Booking...' : Number(session.price || 0) > 0 ? `Book & pay — $${Number(session.price).toFixed(2)}` : 'Book session (free)'}
             </button>
           ) : null}
           {currentUser.role === 'student' && isBookedByAnotherStudent ? (

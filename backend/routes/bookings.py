@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 
-from models.bookings import create_booking, get_booking_for_session, list_bookings_for_user
+from models.bookings import create_booking, get_booking_by_id, get_booking_for_session, list_bookings_for_user, mark_booking_paid
 from models.sessions import get_session_by_id, serialize_session
 from models.users import find_user_by_id
 
@@ -36,12 +36,39 @@ def book_session():
         'sessionId': session_id,
         'studentId': student_id,
         'tutorId': session['tutorId'],
+        'price': session.get('price', 0),
     })
 
     return jsonify({
         'booking': booking,
         'session': serialize_session(session),
     }), 201
+
+
+@bookings_blueprint.post('/bookings/<booking_id>/pay')
+def pay_booking(booking_id):
+    payload = request.get_json(silent=True) or {}
+    student_id = payload.get('studentId', '').strip()
+
+    booking = get_booking_by_id(booking_id)
+    if not booking:
+        return jsonify({'error': 'Booking not found.'}), 404
+
+    if booking['studentId'] != student_id:
+        return jsonify({'error': 'Only the student who made the booking can pay.'}), 403
+
+    if booking.get('paymentStatus') == 'paid':
+        return jsonify({'error': 'This booking has already been paid.'}), 409
+
+    if booking.get('price', 0) == 0:
+        return jsonify({'error': 'This session is free — no payment required.'}), 400
+
+    updated = mark_booking_paid(booking_id)
+    session = get_session_by_id(booking['sessionId'])
+    return jsonify({
+        'booking': updated,
+        'session': serialize_session(session) if session else None,
+    })
 
 
 @bookings_blueprint.get('/bookings')

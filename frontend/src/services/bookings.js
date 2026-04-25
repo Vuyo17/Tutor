@@ -6,7 +6,16 @@ export async function bookSession(payload) {
     body: JSON.stringify(payload),
   })
 
-  return response.session
+  return response
+}
+
+export async function payForBooking(bookingId, studentId) {
+  const response = await apiRequest(`/bookings/${bookingId}/pay`, {
+    method: 'POST',
+    body: JSON.stringify({ studentId }),
+  })
+
+  return response
 }
 
 export async function getBookings(userId, role) {
