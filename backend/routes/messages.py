@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 
+from extensions import socketio
 from models.bookings import get_booking_for_session
 from models.messages import create_message, list_messages
 from models.sessions import get_session_by_id
@@ -56,5 +57,10 @@ def post_message():
         'senderRole': sender['role'],
         'content': content,
     })
+
+    socketio.emit('new_message', {
+        'message': message,
+        'sessionId': session_id,
+    }, to=f'session_{session_id}')
 
     return jsonify({'message': message}), 201

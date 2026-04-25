@@ -20,10 +20,11 @@ import SessionChatPanel from '../components/SessionChatPanel.jsx'
 import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
 import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whiteboard.js'
+import { connectSocket, disconnectSocket, getSocket } from '../services/socket.js'
 
 import './LiveSessionPage.css'
 
-const BOARD_SYNC_INTERVAL_MS = 1000
+const BOARD_FALLBACK_SYNC_MS = 30000
 const BOARD_SAVE_THROTTLE_MS = 120
 
 const emptyBoardScene = {
@@ -75,6 +76,7 @@ function LiveSessionPage({ currentUser }) {
   const [boardMeta, setBoardMeta] = useState(null)
   const [elapsedLabel, setElapsedLabel] = useState('00:00:00')
   const [activeTool, setActiveTool] = useState('selection')
+  const [presenceMap, setPresenceMap] = useState({})
   const boardMetaRef = useRef(null)
   const whiteboardApiRef = useRef(null)
   const saveTimerRef = useRef(null)
@@ -155,6 +157,62 @@ function LiveSessionPage({ currentUser }) {
     }
   }, [currentUser.id, sessionId])
 
+  // Socket.IO — connect when session is live, join room, broadcast whiteboard deltas
+  useEffect(() => {
+    if (liveStatus?.status !== 'live') {
+      return undefined
+    }
+
+    const socket = connectSocket()
+
+    socket.emit('join_session', {
+      sessionId,
+      userId: currentUser.id,
+      userName: currentUser.name,
+    })
+
+    const handleDelta = (data) => {
+      if (data.senderId === currentUser.id) {
+        return
+      }
+
+      const normalizedScene = normalizeSceneData(data.scene || emptyBoardScene)
+      startTransition(() => {
+        setBoardScene(normalizedScene)
+      })
+    }
+
+    const handlePresence = (data) => {
+      setPresenceMap((prev) => {
+        if (data.action === 'joined') {
+          return { ...prev, [data.userId]: data.userName }
+        }
+
+        const next = { ...prev }
+        delete next[data.userId]
+        return next
+      })
+    }
+
+    socket.on('whiteboard_delta', handleDelta)
+    socket.on('presence_update', handlePresence)
+
+    return () => {
+      socket.emit('leave_session', {
+        sessionId,
+        userId: currentUser.id,
+        userName: currentUser.name,
+      })
+      socket.off('whiteboard_delta', handleDelta)
+      socket.off('presence_update', handlePresence)
+    }
+  }, [currentUser.id, currentUser.name, liveStatus?.status, sessionId])
+
+  // Disconnect socket on unmount
+  useEffect(() => () => {
+    disconnectSocket()
+  }, [])
+
   useEffect(() => {
     if (liveStatus?.status !== 'live') {
       startTransition(() => {
@@ -194,7 +252,7 @@ function LiveSessionPage({ currentUser }) {
     }
 
     loadWhiteboard()
-    intervalId = window.setInterval(loadWhiteboard, BOARD_SYNC_INTERVAL_MS)
+    intervalId = window.setInterval(loadWhiteboard, BOARD_FALLBACK_SYNC_MS)
 
     return () => {
       if (intervalId) {
@@ -274,6 +332,16 @@ function LiveSessionPage({ currentUser }) {
 
     if (!canDraw || liveStatus?.status !== 'live') {
       return
+    }
+
+    // Real-time broadcast via socket (instant, no throttle)
+    const socket = getSocket()
+    if (socket?.connected) {
+      socket.emit('whiteboard_delta', {
+        sessionId,
+        senderId: currentUser.id,
+        scene: normalizedNextScene,
+      })
     }
 
     queueSceneSync(normalizedNextScene)
@@ -427,12 +495,18 @@ function LiveSessionPage({ currentUser }) {
         <aside className="live-right-rail">
           <section className="live-video-stack">
             <article className="live-video-card is-tutor">
-              <div className="live-video-avatar">{getInitials(tutorName)}</div>
+              <div className="live-video-avatar">
+                {getInitials(tutorName)}
+                {Object.values(presenceMap).length > 0 && <span className="live-presence-dot" />}
+              </div>
               <div className="live-video-caption">{tutorName} · Tutor</div>
             </article>
 
             <article className="live-video-card is-student is-active">
-              <div className="live-video-avatar">{getInitials(studentName)}</div>
+              <div className="live-video-avatar">
+                {getInitials(studentName)}
+                <span className="live-presence-dot" />
+              </div>
               <div className="live-video-caption">You</div>
             </article>
           </section>

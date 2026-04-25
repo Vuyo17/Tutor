@@ -3,73 +3,124 @@ import { SendHorizontal } from 'lucide-react'
 
 import useLocalStorage from '../hooks/useLocalStorage.js'
 import { getMessages, sendMessage } from '../services/messages.js'
+import { connectSocket, getSocket } from '../services/socket.js'
 
 function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
-  const MESSAGE_POLL_INTERVAL_MS = 4000
   const [messages, setMessages] = useState([])
   const [messageText, setMessageText] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
   const [isSending, setIsSending] = useState(false)
+  const [typingUser, setTypingUser] = useState(null)
   const [lastSeenAt, setLastSeenAt] = useLocalStorage(`tutorflow-last-seen-${currentUser.id}-${sessionId}`, null)
   const messageEndRef = useRef(null)
-  const isLoadingMessagesRef = useRef(false)
+  const typingTimerRef = useRef(null)
 
+  // Initial load + socket subscriptions
   useEffect(() => {
-    let intervalId
-
     const loadMessages = async () => {
-      if (isLoadingMessagesRef.current || document.visibilityState !== 'visible') {
-        return
-      }
-
-      isLoadingMessagesRef.current = true
-
       try {
         const result = await getMessages(sessionId, currentUser.id)
-        const newestIncoming = [...result].reverse().find((message) => message.senderId !== currentUser.id)
-
-        if (newestIncoming && (!lastSeenAt || newestIncoming.createdAt > lastSeenAt)) {
-          setSuccessMessage('New message received.')
-          setLastSeenAt(newestIncoming.createdAt)
-        }
-
         setMessages(result)
       } catch (error) {
         setErrorMessage(error.message)
-      } finally {
-        isLoadingMessagesRef.current = false
       }
     }
 
     loadMessages()
-    intervalId = window.setInterval(loadMessages, MESSAGE_POLL_INTERVAL_MS)
+
+    const socket = connectSocket()
+
+    const handleNewMessage = (data) => {
+      if (data.sessionId !== sessionId) {
+        return
+      }
+
+      const incoming = data.message
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === incoming.id)) {
+          return prev
+        }
+
+        return [...prev, incoming]
+      })
+
+      if (incoming.senderId !== currentUser.id) {
+        setLastSeenAt(incoming.createdAt)
+      }
+    }
+
+    const handleTyping = (data) => {
+      setTypingUser(data.isTyping ? data.userName : null)
+
+      if (data.isTyping) {
+        if (typingTimerRef.current) {
+          clearTimeout(typingTimerRef.current)
+        }
+
+        typingTimerRef.current = setTimeout(() => setTypingUser(null), 3000)
+      }
+    }
+
+    socket.on('new_message', handleNewMessage)
+    socket.on('typing_update', handleTyping)
 
     return () => {
-      window.clearInterval(intervalId)
+      socket.off('new_message', handleNewMessage)
+      socket.off('typing_update', handleTyping)
+
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current)
+      }
     }
-  }, [currentUser.id, lastSeenAt, sessionId, setLastSeenAt])
+  }, [currentUser.id, sessionId, setLastSeenAt])
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ block: 'end' })
   }, [messages])
+
+  const handleInputChange = (event) => {
+    setMessageText(event.target.value)
+
+    const socket = getSocket()
+    if (socket?.connected) {
+      socket.emit('typing_start', { sessionId, userName: currentUser.name })
+
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current)
+      }
+
+      typingTimerRef.current = setTimeout(() => {
+        socket.emit('typing_stop', { sessionId, userName: currentUser.name })
+      }, 2000)
+    }
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setIsSending(true)
     setErrorMessage('')
 
+    const socket = getSocket()
+    if (socket?.connected) {
+      socket.emit('typing_stop', { sessionId, userName: currentUser.name })
+    }
+
     try {
-      await sendMessage({
+      const message = await sendMessage({
         sessionId,
         senderId: currentUser.id,
         content: messageText,
       })
 
       setMessageText('')
-      setSuccessMessage('Message sent.')
-      const result = await getMessages(sessionId, currentUser.id)
-      setMessages(result)
+      // Optimistically add own message (socket broadcast won't include_self)
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === message.id)) {
+          return prev
+        }
+
+        return [...prev, message]
+      })
     } catch (error) {
       setErrorMessage(error.message)
     } finally {
@@ -97,13 +148,12 @@ function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
           </div>
           <div className="session-chat-panel__status">
             <span className="session-chat-badge">{messages.length} messages</span>
-            <span className="session-chat-badge">{isSending ? 'Sending' : 'Live sync'}</span>
+            <span className="session-chat-badge">{isSending ? 'Sending' : 'Live'}</span>
           </div>
         </div>
       )}
 
       {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
-      {minimal ? null : successMessage ? <div className="success-banner">{successMessage}</div> : null}
 
       <div className="session-chat-stream live-chat-thread">
         {messages.length === 0 ? (
@@ -121,6 +171,12 @@ function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
             <p>{message.content}</p>
           </article>
         ))}
+        {typingUser ? (
+          <div className="session-chat-typing">
+            <span className="typing-dots"><span /><span /><span /></span>
+            <span>{typingUser} is typing…</span>
+          </div>
+        ) : null}
         <div ref={messageEndRef} />
       </div>
 
@@ -131,7 +187,7 @@ function SessionChatPanel({ currentUser, minimal = false, sessionId }) {
             className="textarea session-chat-composer__textarea"
             placeholder="Type your message"
             value={messageText}
-            onChange={(event) => setMessageText(event.target.value)}
+            onChange={handleInputChange}
             required
           />
         </label>
