@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 
 import { getBookings } from '../services/bookings.js'
-import { getNotifications } from '../services/notifications.js'
+import { dismissAllNotifications, dismissNotification, getNotifications } from '../services/notifications.js'
 import { getSessions } from '../services/sessions.js'
 import { getTutors } from '../services/users.js'
 
@@ -88,14 +88,17 @@ function isSameWeek(candidateDate, referenceDate) {
 function DashboardPage({ currentUser, onLogout }) {
   const [bookings, setBookings] = useState([])
   const [notifications, setNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [showNotifPanel, setShowNotifPanel] = useState(false)
   const [sessions, setSessions] = useState([])
   const [tutors, setTutors] = useState([])
   const [errorMessage, setErrorMessage] = useState('')
+  const bellRef = useRef(null)
 
   useEffect(() => {
     const loadDashboard = async () => {
       try {
-        const [bookingResults, notificationResults, sessionResults, tutorResults] = await Promise.all([
+        const [bookingResults, { notifications: notificationResults, unreadCount: unreadCountResult }, sessionResults, tutorResults] = await Promise.all([
           getBookings(currentUser.id, currentUser.role),
           getNotifications(currentUser.id, currentUser.role),
           getSessions(currentUser.role === 'tutor' ? { tutorId: currentUser.id } : {}),
@@ -103,6 +106,7 @@ function DashboardPage({ currentUser, onLogout }) {
         ])
         setBookings(bookingResults)
         setNotifications(notificationResults)
+        setUnreadCount(unreadCountResult)
         setSessions(sessionResults)
         setTutors(tutorResults)
       } catch (error) {
@@ -196,8 +200,32 @@ function DashboardPage({ currentUser, onLogout }) {
     activeStudents: assignedStudents.length,
     sessionsToday: sessionsToday.length,
     hoursThisWeek: hoursThisWeek.toFixed(1),
-    pendingReports: Math.max(1, notifications.length),
+    pendingReports: unreadCount,
   }
+
+  const handleDismissNotif = async (notifId) => {
+    await dismissNotification(currentUser.id, notifId)
+    setNotifications((prev) => prev.filter((n) => n.id !== notifId))
+    setUnreadCount((prev) => Math.max(0, prev - 1))
+  }
+
+  const handleDismissAll = async () => {
+    await dismissAllNotifications(currentUser.id, currentUser.role)
+    setNotifications([])
+    setUnreadCount(0)
+  }
+
+  // Close notification panel on outside click
+  useEffect(() => {
+    if (!showNotifPanel) return
+    const handler = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) {
+        setShowNotifPanel(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [showNotifPanel])
 
   const navItems = currentUser.role === 'tutor' ? TUTOR_NAV_ITEMS : STUDENT_NAV_ITEMS
   const avatarInitials = getInitials(currentUser.name)
@@ -226,9 +254,54 @@ function DashboardPage({ currentUser, onLogout }) {
           ))}
         </nav>
 
-        <button className="dashboard-avatar" type="button" onClick={onLogout} title="Log out">
-          {avatarInitials}
-        </button>
+        <div className="dashboard-header-actions">
+          <div className="notif-bell-wrap" ref={bellRef}>
+            <button
+              className="notif-bell-btn"
+              type="button"
+              aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+              onClick={() => setShowNotifPanel((v) => !v)}
+            >
+              🔔
+              {unreadCount > 0 && <span className="notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+            </button>
+            {showNotifPanel && (
+              <div className="notif-panel">
+                <div className="notif-panel-header">
+                  <span>Notifications</span>
+                  {notifications.length > 0 && (
+                    <button className="notif-dismiss-all" type="button" onClick={handleDismissAll}>Clear all</button>
+                  )}
+                </div>
+                {notifications.length === 0 ? (
+                  <p className="notif-empty">No new notifications</p>
+                ) : (
+                  <ul className="notif-list">
+                    {notifications.map((n) => (
+                      <li key={n.id} className="notif-item">
+                        <span className="notif-icon">{n.type === 'booking' ? '📅' : '💬'}</span>
+                        <div className="notif-content">
+                          <span>{n.message}</span>
+                          <time className="notif-time">{new Date(n.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}</time>
+                        </div>
+                        <button
+                          className="notif-dismiss"
+                          type="button"
+                          aria-label="Dismiss"
+                          onClick={() => handleDismissNotif(n.id)}
+                        >×</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button className="dashboard-avatar" type="button" onClick={onLogout} title="Log out">
+            {avatarInitials}
+          </button>
+        </div>
       </header>
 
       <div className="dashboard-body">
