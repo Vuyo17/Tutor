@@ -150,6 +150,13 @@ function SessionDetailsPage({ currentUser }) {
     setSession(refreshed)
     setSuccessMessage(`Payment confirmed! $${Number(session?.price || 0).toFixed(2)} paid. Your session is confirmed.`)
   }
+
+  const handleStartLiveSession = async () => {
+    setIsStartingLiveSession(true)
+    setErrorMessage('')
+
+    try {
+      const result = await startLiveSession(sessionId, currentUser.id)
       setLiveStatus(result.status)
       navigate(`/sessions/${sessionId}/live`)
     } catch (error) {
