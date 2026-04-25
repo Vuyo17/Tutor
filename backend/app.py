@@ -7,6 +7,7 @@ from extensions import socketio
 from models.storage import initialize_data_files
 from routes.auth import auth_blueprint
 from routes.bookings import bookings_blueprint
+from routes.direct_messages import direct_messages_blueprint
 from routes.messages import messages_blueprint
 from routes.notifications import notifications_blueprint
 from routes.reviews import reviews_blueprint
@@ -29,6 +30,7 @@ def create_app():
     initialize_data_files()
     app.register_blueprint(auth_blueprint, url_prefix='/api')
     app.register_blueprint(bookings_blueprint, url_prefix='/api')
+    app.register_blueprint(direct_messages_blueprint, url_prefix='/api')
     app.register_blueprint(messages_blueprint, url_prefix='/api')
     app.register_blueprint(notifications_blueprint, url_prefix='/api')
     app.register_blueprint(reviews_blueprint, url_prefix='/api')

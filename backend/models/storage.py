@@ -15,6 +15,8 @@ DATA_FILES = {
     'messages': DATA_DIR / 'messages.json',
     'reviews': DATA_DIR / 'reviews.json',
     'session_whiteboards': DATA_DIR / 'session_whiteboards.json',
+    'direct_messages': DATA_DIR / 'direct_messages.json',
+    'notifications_read': DATA_DIR / 'notifications_read.json',
 }
 LOCKS = {name: threading.Lock() for name in DATA_FILES}
 

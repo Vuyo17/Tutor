@@ -191,6 +191,16 @@ function SessionDetailsPage({ currentUser }) {
                 {currentUser.role === 'tutor' ? 'Open live room' : 'Join session'}
               </Link>
             ) : null}
+            {currentUser.role === 'student' && session.tutor?.id ? (
+              <Link className="button-secondary" to={`/messages?with=${session.tutor.id}`}>
+                Message tutor
+              </Link>
+            ) : null}
+            {session.tutor?.id ? (
+              <Link className="button-secondary" to={`/tutors/${session.tutor.id}`}>
+                View tutor profile
+              </Link>
+            ) : null}
           </div>
           {currentUser.role === 'student' && isBookedByCurrentStudent && !session.liveSession?.startedAt ? (
             <p className="meta">Your tutor can start the live room once they are ready.</p>

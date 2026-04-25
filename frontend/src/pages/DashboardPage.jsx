@@ -12,7 +12,7 @@ const STUDENT_NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Sessions', to: '/sessions' },
   { label: 'Materials', to: '/dashboard' },
-  { label: 'Messages', to: '/dashboard' },
+  { label: 'Messages', to: '/messages' },
   { label: 'Progress', to: '/dashboard' },
 ]
 
@@ -21,6 +21,7 @@ const TUTOR_NAV_ITEMS = [
   { label: 'Sessions', to: '/sessions' },
   { label: 'My students', to: '/dashboard' },
   { label: 'Materials', to: '/dashboard' },
+  { label: 'Messages', to: '/messages' },
   { label: 'Reports', to: '/dashboard' },
 ]
 const STUDENT_ASSIGNMENTS = [

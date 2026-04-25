@@ -6,9 +6,11 @@ import ChatPage from './pages/ChatPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import LiveSessionPage from './pages/LiveSessionPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import MessagesPage from './pages/MessagesPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import SessionDetailsPage from './pages/SessionDetailsPage.jsx'
 import SessionsPage from './pages/SessionsPage.jsx'
+import TutorProfilePage from './pages/TutorProfilePage.jsx'
 
 function ProtectedRoute({ user, children }) {
   if (!user) {
@@ -101,6 +103,22 @@ function App() {
           element={(
             <ProtectedRoute user={currentUser}>
               <LiveSessionPage currentUser={currentUser} />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/messages"
+          element={(
+            <ProtectedRoute user={currentUser}>
+              <MessagesPage currentUser={currentUser} />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/tutors/:tutorId"
+          element={(
+            <ProtectedRoute user={currentUser}>
+              <TutorProfilePage currentUser={currentUser} />
             </ProtectedRoute>
           )}
         />

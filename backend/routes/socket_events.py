@@ -2,6 +2,16 @@ from flask_socketio import emit, join_room, leave_room
 
 
 def register_socket_events(socketio):
+    @socketio.on('connect')
+    def on_connect(auth):
+        pass  # Rooms are joined via explicit events
+
+    @socketio.on('register_user')
+    def on_register_user(data):
+        user_id = data.get('userId', '')
+        if user_id:
+            join_room(f'user_{user_id}')
+
     @socketio.on('join_session')
     def on_join_session(data):
         session_id = data.get('sessionId', '')
