@@ -56,16 +56,19 @@
   gap: 18px;
 }
 
-.dashboard-nav button {
+.dashboard-nav button,
+.dashboard-nav a {
   border: 0;
   background: transparent;
   color: #3f3f46;
   font-size: 1.02rem;
   cursor: default;
   padding: 6px 2px;
+  text-decoration: none;
 }
 
-.dashboard-nav button.is-active {
+.dashboard-nav button.is-active,
+.dashboard-nav a.is-active {
   color: #191919;
   font-weight: 700;
 }

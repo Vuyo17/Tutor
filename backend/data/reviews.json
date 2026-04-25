@@ -1,1 +1,29 @@
-[]
+[ 
+	{
+		"id": "review_1",
+		"sessionId": "session_1",
+		"tutorId": "user_1",
+		"studentId": "user_2",
+		"studentName": "student",
+		"rating": 4,
+		"comment": "Clear explanations and good pacing."
+	},
+	{
+		"id": "review_2",
+		"sessionId": "session_10",
+		"tutorId": "user_3",
+		"studentId": "user_6",
+		"studentName": "Amelia Thompson",
+		"rating": 5,
+		"comment": "Excellent practice set and very helpful feedback."
+	},
+	{
+		"id": "review_3",
+		"sessionId": "session_11",
+		"tutorId": "user_4",
+		"studentId": "user_7",
+		"studentName": "Marcus Owusu",
+		"rating": 4,
+		"comment": "Helpful structure for essay planning and editing."
+	}
+]

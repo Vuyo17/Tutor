@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
 
-import SessionCard from '../components/SessionCard.jsx'
 import {
   createSession,
   deleteSession,
   getSessions,
   updateSession,
 } from '../services/sessions.js'
-import { getTutors } from '../services/users.js'
+
+import './SessionsPage.css'
 
 const emptyForm = {
   subject: '',
@@ -17,13 +18,77 @@ const emptyForm = {
   durationMinutes: '60',
 }
 
+const STUDENT_NAV_ITEMS = [
+  { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Sessions', to: '/sessions' },
+  { label: 'Materials', to: '/dashboard' },
+  { label: 'Messages', to: '/dashboard' },
+  { label: 'Progress', to: '/dashboard' },
+]
+
+const TUTOR_NAV_ITEMS = [
+  { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Sessions', to: '/sessions' },
+  { label: 'My students', to: '/dashboard' },
+  { label: 'Materials', to: '/dashboard' },
+  { label: 'Reports', to: '/dashboard' },
+]
+const FILTER_TABS = ['All', 'Upcoming', 'Live now', 'Completed', 'Cancelled']
+
+function getInitials(name) {
+  return (name || '')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
+function toDate(value) {
+  const parsedDate = new Date(value)
+  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate
+}
+
+function formatTime(value) {
+  const date = toDate(value)
+  return date ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '--:--'
+}
+
+function formatMonthLabel(value) {
+  const date = toDate(value)
+  return date ? date.toLocaleDateString([], { month: 'short' }).toUpperCase() : '--'
+}
+
+function formatDayLabel(value) {
+  const date = toDate(value)
+  return date ? String(date.getDate()).padStart(2, '0') : '--'
+}
+
+function getSessionState(session, now) {
+  const sessionDate = toDate(session.scheduledAt)
+  if (!sessionDate) {
+    return 'cancelled'
+  }
+
+  if (session.liveSession?.startedAt) {
+    return 'live now'
+  }
+
+  if (sessionDate > now) {
+    return 'upcoming'
+  }
+
+  return 'completed'
+}
+
 function SessionsPage({ currentUser }) {
   const [sessions, setSessions] = useState([])
-  const [tutors, setTutors] = useState([])
   const [formValues, setFormValues] = useState(emptyForm)
   const [editingSessionId, setEditingSessionId] = useState(null)
-  const [subjectFilter, setSubjectFilter] = useState('')
-  const [dateFilter, setDateFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [subjectFilter, setSubjectFilter] = useState('all')
+  const [monthFilter, setMonthFilter] = useState('all')
+  const [showForm, setShowForm] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -33,18 +98,14 @@ function SessionsPage({ currentUser }) {
     setErrorMessage('')
 
     try {
-      const [sessionsResult, tutorsResult] = await Promise.all([
-        getSessions({ subject: subjectFilter, date: dateFilter }),
-        getTutors(),
-      ])
+      const sessionsResult = await getSessions()
       setSessions(sessionsResult)
-      setTutors(tutorsResult)
     } catch (error) {
       setErrorMessage(error.message)
     } finally {
       setIsLoading(false)
     }
-  }, [dateFilter, subjectFilter])
+  }, [])
 
   useEffect(() => {
     loadData()
@@ -76,6 +137,7 @@ function SessionsPage({ currentUser }) {
 
       setFormValues(emptyForm)
       setEditingSessionId(null)
+      setShowForm(false)
       await loadData()
     } catch (error) {
       setErrorMessage(error.message)
@@ -86,6 +148,7 @@ function SessionsPage({ currentUser }) {
 
   const beginEditing = (session) => {
     setEditingSessionId(session.id)
+    setShowForm(true)
     setFormValues({
       subject: session.subject,
       scheduledAt: session.scheduledAt.slice(0, 16),
@@ -104,102 +167,270 @@ function SessionsPage({ currentUser }) {
     }
   }
 
-  const visibleSessions = currentUser.role === 'tutor'
-    ? sessions.filter((session) => session.tutorId === currentUser.id)
-    : sessions
+  const navItems = currentUser.role === 'tutor' ? TUTOR_NAV_ITEMS : STUDENT_NAV_ITEMS
+
+  const roleScopedSessions = useMemo(() => {
+    if (currentUser.role === 'tutor') {
+      return sessions.filter((session) => session.tutorId === currentUser.id)
+    }
+
+    return sessions.filter((session) => !session.booking || session.booking.studentId === currentUser.id)
+  }, [currentUser.id, currentUser.role, sessions])
+
+  const now = new Date()
+
+  const subjects = useMemo(() => {
+    const uniqueSubjects = new Set(roleScopedSessions.map((session) => session.subject))
+    return [...uniqueSubjects].sort((a, b) => a.localeCompare(b))
+  }, [roleScopedSessions])
+
+  const monthOptions = useMemo(() => {
+    const uniqueMonths = new Set(
+      roleScopedSessions
+        .map((session) => toDate(session.scheduledAt))
+        .filter(Boolean)
+        .map((date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`),
+    )
+    return [...uniqueMonths].sort()
+  }, [roleScopedSessions])
+
+  const filteredSessions = roleScopedSessions
+    .filter((session) => (subjectFilter === 'all' ? true : session.subject === subjectFilter))
+    .filter((session) => {
+      if (monthFilter === 'all') {
+        return true
+      }
+
+      const date = toDate(session.scheduledAt)
+      if (!date) {
+        return false
+      }
+
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+      return key === monthFilter
+    })
+    .filter((session) => {
+      if (statusFilter === 'All') {
+        return true
+      }
+
+      return getSessionState(session, now) === statusFilter.toLowerCase()
+    })
+    .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt))
+
+  const liveSession = filteredSessions.find((session) => getSessionState(session, now) === 'live now')
+  const upcomingSessions = filteredSessions.filter((session) => getSessionState(session, now) === 'upcoming')
+  const completedSessions = filteredSessions.filter((session) => getSessionState(session, now) === 'completed')
+
+  const avatarInitials = getInitials(currentUser.name)
 
   return (
-    <section className="page stack">
-      <header className="page-header">
-        <span className="eyebrow">Sessions</span>
-        <h1>Upcoming learning</h1>
-        <p>
-          {currentUser.role === 'tutor'
-            ? 'This is where you will create and manage tutoring sessions.'
-            : 'This is where you will browse, filter, and book tutoring sessions.'}
-        </p>
+    <section className="sessions-page">
+      <header className="sessions-topbar">
+        <div className="sessions-brand-block">
+          <div className="sessions-brand-mark">T</div>
+          <strong>TutorHub</strong>
+        </div>
+
+        <nav className="sessions-nav" aria-label="Sessions navigation">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.label}
+              to={item.to}
+              className={({ isActive }) => (isActive ? 'is-active' : '')}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <button className="sessions-avatar" type="button" title="Account">
+          {avatarInitials}
+        </button>
       </header>
 
-      {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
+      <div className="sessions-body">
+        <header className="sessions-heading-row">
+          <div>
+            <h1>Sessions</h1>
+            <p>{currentUser.role === 'tutor' ? 'Create and manage all your tutoring sessions.' : 'All your tutoring sessions in one place'}</p>
+          </div>
+          {currentUser.role === 'tutor' ? (
+            <button
+              className="sessions-primary-button"
+              type="button"
+              onClick={() => {
+                if (showForm && editingSessionId) {
+                  setEditingSessionId(null)
+                  setFormValues(emptyForm)
+                }
+                setShowForm((current) => !current)
+              }}
+            >
+              {showForm ? 'Close editor' : 'Create session'}
+            </button>
+          ) : <button className="sessions-primary-button" type="button">Request session</button>}
+        </header>
 
-      {currentUser.role === 'tutor' ? (
-        <form className="card form-stack" onSubmit={handleSubmit}>
-          <div className="row-start">
-            <div className="stack">
-              <h2>{editingSessionId ? 'Edit session' : 'Create a session'}</h2>
-              <p>Publish a lesson slot with subject, timing, and optional price.</p>
+        {errorMessage ? <div className="sessions-error">{errorMessage}</div> : null}
+
+        {currentUser.role === 'tutor' && showForm ? (
+          <form className="sessions-editor" onSubmit={handleSubmit}>
+            <div className="sessions-editor-header">
+              <h2>{editingSessionId ? 'Edit session' : 'Create session'}</h2>
+              {editingSessionId ? (
+                <button
+                  className="sessions-text-button"
+                  type="button"
+                  onClick={() => {
+                    setEditingSessionId(null)
+                    setFormValues(emptyForm)
+                  }}
+                >
+                  Cancel editing
+                </button>
+              ) : null}
             </div>
-            {editingSessionId ? (
-              <button className="link-button" type="button" onClick={() => {
-                setEditingSessionId(null)
-                setFormValues(emptyForm)
-              }}>
-                Cancel
-              </button>
-            ) : null}
-          </div>
 
-          <div className="session-form-grid">
-            <input className="input" placeholder="Subject" value={formValues.subject} onChange={(event) => updateField('subject', event.target.value)} required />
-            <input className="input" type="datetime-local" value={formValues.scheduledAt} onChange={(event) => updateField('scheduledAt', event.target.value)} required />
-            <input className="input" type="number" min="0" step="1" placeholder="Price" value={formValues.price} onChange={(event) => updateField('price', event.target.value)} />
-            <input className="input" type="number" min="15" step="15" placeholder="Duration" value={formValues.durationMinutes} onChange={(event) => updateField('durationMinutes', event.target.value)} />
-          </div>
+            <div className="sessions-editor-grid">
+              <input className="sessions-input" placeholder="Subject" value={formValues.subject} onChange={(event) => updateField('subject', event.target.value)} required />
+              <input className="sessions-input" type="datetime-local" value={formValues.scheduledAt} onChange={(event) => updateField('scheduledAt', event.target.value)} required />
+              <input className="sessions-input" type="number" min="0" step="1" placeholder="Price" value={formValues.price} onChange={(event) => updateField('price', event.target.value)} />
+              <input className="sessions-input" type="number" min="15" step="15" placeholder="Duration (minutes)" value={formValues.durationMinutes} onChange={(event) => updateField('durationMinutes', event.target.value)} />
+            </div>
 
-          <textarea className="textarea" placeholder="Describe what students will learn" value={formValues.description} onChange={(event) => updateField('description', event.target.value)} required />
-          <button className="button" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : editingSessionId ? 'Update session' : 'Create session'}
-          </button>
-        </form>
-      ) : (
-        <div className="card stack">
-          <h2>Find a tutor</h2>
-          <p>Browse tutor specialties, then narrow available sessions by subject or date.</p>
-          <div className="session-form-grid">
-            <input className="input" placeholder="Search by subject" value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} />
-            <input className="input" type="date" value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} />
-          </div>
-        </div>
-      )}
+            <textarea className="sessions-textarea" placeholder="Describe what students will learn" value={formValues.description} onChange={(event) => updateField('description', event.target.value)} required />
 
-      {currentUser.role === 'student' ? (
-        <div className="card-grid">
-          {tutors.map((tutor) => (
-            <article className="tutor-card stack" key={tutor.id}>
-              <div className="row-start">
-                <div className="stack">
-                  <h3>{tutor.name}</h3>
-                  <p>{tutor.bio || 'Tutor profile ready for upcoming bookings.'}</p>
-                  <p className="meta">Rating: {tutor.averageRating || 0} / 5 ({tutor.reviewCount || 0})</p>
-                </div>
-                <span className="role-pill">Tutor</span>
-              </div>
-              <div className="badge-row">
-                {tutor.subjects.map((subject) => (
-                  <span className="badge" key={`${tutor.id}-${subject}`}>{subject}</span>
-                ))}
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="card-grid">
-        {isLoading ? <div className="card"><p>Loading sessions...</p></div> : null}
-        {!isLoading && visibleSessions.length === 0 ? (
-          <div className="card">
-            <p>{currentUser.role === 'tutor' ? 'You have not created any sessions yet.' : 'No sessions match the current filters.'}</p>
-          </div>
+            <button className="sessions-primary-button" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving...' : editingSessionId ? 'Update session' : 'Publish session'}
+            </button>
+          </form>
         ) : null}
-        {visibleSessions.map((session) => (
-          <SessionCard
-            currentUser={currentUser}
-            key={session.id}
-            onDelete={handleDelete}
-            onEdit={beginEditing}
-            session={session}
-          />
-        ))}
+
+        <section className="sessions-filter-card">
+          <div className="sessions-filter-tabs">
+            {FILTER_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={tab === statusFilter ? 'is-active' : ''}
+                onClick={() => setStatusFilter(tab)}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          <div className="sessions-filter-selects">
+            <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)}>
+              <option value="all">All subjects</option>
+              {subjects.map((subject) => (
+                <option key={subject} value={subject}>{subject}</option>
+              ))}
+            </select>
+
+            <select value={monthFilter} onChange={(event) => setMonthFilter(event.target.value)}>
+              <option value="all">This month</option>
+              {monthOptions.map((month) => (
+                <option key={month} value={month}>{month}</option>
+              ))}
+            </select>
+          </div>
+        </section>
+
+        {isLoading ? <section className="sessions-empty-card"><p>Loading sessions...</p></section> : null}
+
+        {!isLoading ? (
+          <>
+            {liveSession ? (
+              <section className="sessions-live-card">
+                <div>
+                  <span>LIVE NOW</span>
+                  <h2>{liveSession.subject} with {liveSession.tutor?.name || 'Tutor'}</h2>
+                  <p>Started {formatTime(liveSession.liveSession?.startedAt || liveSession.scheduledAt)} · {liveSession.durationMinutes} min in</p>
+                </div>
+
+                <Link
+                  className="sessions-primary-button"
+                  to={
+                    currentUser.role === 'tutor' || liveSession.booking?.studentId === currentUser.id
+                      ? `/sessions/${liveSession.id}/live`
+                      : `/sessions/${liveSession.id}`
+                  }
+                >
+                  Join now
+                </Link>
+              </section>
+            ) : null}
+
+            <section className="sessions-list-block">
+              <header>
+                <h3>UPCOMING · {upcomingSessions.length}</h3>
+              </header>
+              {upcomingSessions.length === 0 ? <div className="sessions-empty-row">No upcoming sessions.</div> : null}
+              {upcomingSessions.map((session) => (
+                <article className="sessions-list-row" key={session.id}>
+                  <div className="sessions-date-tile">
+                    <span>{formatMonthLabel(session.scheduledAt)}</span>
+                    <strong>{formatDayLabel(session.scheduledAt)}</strong>
+                  </div>
+
+                  <div className="sessions-row-content">
+                    <h4>{session.subject}</h4>
+                    <p>{formatTime(session.scheduledAt)} · {session.durationMinutes} min · with {session.tutor?.name || 'Tutor'}</p>
+                  </div>
+
+                  <div className="sessions-row-actions">
+                    <span className={`sessions-status ${session.booking ? 'is-confirmed' : 'is-pending'}`}>
+                      {session.booking ? 'Confirmed' : 'Pending'}
+                    </span>
+                    <Link className="sessions-outline-button" to={`/sessions/${session.id}`}>Details</Link>
+                    {currentUser.role === 'tutor' && session.tutorId === currentUser.id ? (
+                      <>
+                        <button className="sessions-text-button" type="button" onClick={() => beginEditing(session)}>Edit</button>
+                        <button className="sessions-text-button" type="button" onClick={() => handleDelete(session.id)}>Delete</button>
+                      </>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </section>
+
+            <section className="sessions-list-block">
+              <header>
+                <h3>RECENTLY COMPLETED</h3>
+              </header>
+              {completedSessions.length === 0 ? <div className="sessions-empty-row">No completed sessions yet.</div> : null}
+              {completedSessions.map((session) => (
+                <article className="sessions-list-row" key={session.id}>
+                  <div className="sessions-date-tile">
+                    <span>{formatMonthLabel(session.scheduledAt)}</span>
+                    <strong>{formatDayLabel(session.scheduledAt)}</strong>
+                  </div>
+
+                  <div className="sessions-row-content">
+                    <h4>{session.subject}</h4>
+                    <p>{formatTime(session.scheduledAt)} · {session.durationMinutes} min · with {session.tutor?.name || 'Tutor'}</p>
+                  </div>
+
+                  <div className="sessions-row-actions">
+                    <div className="sessions-rating-block">
+                      <span>Rating</span>
+                      <strong>{session.tutor?.averageRating || 0}</strong>
+                    </div>
+                    <Link className="sessions-outline-button" to={`/sessions/${session.id}`}>Recap</Link>
+                  </div>
+                </article>
+              ))}
+            </section>
+
+            {filteredSessions.length === 0 ? (
+              <section className="sessions-empty-card">
+                <p>No sessions match the current filters.</p>
+              </section>
+            ) : null}
+          </>
+        ) : null}
       </div>
     </section>
   )

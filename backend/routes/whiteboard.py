@@ -45,12 +45,9 @@ def fetch_whiteboard(session_id):
 @whiteboard_blueprint.post('/whiteboard/<session_id>')
 def update_whiteboard(session_id):
     try:
-        session, user_id, error_response = _get_session_and_user(session_id)
+        _, user_id, error_response = _get_session_and_user(session_id)
         if error_response:
             return error_response
-
-        if user_id != session.get('tutorId'):
-            return jsonify({'error': 'Only the tutor can update the whiteboard.'}), 403
 
         payload = request.get_json(silent=True) or {}
         record = save_whiteboard(session_id, payload.get('data', {}), user_id)
@@ -62,12 +59,9 @@ def update_whiteboard(session_id):
 @whiteboard_blueprint.delete('/whiteboard/<session_id>')
 def reset_whiteboard(session_id):
     try:
-        session, user_id, error_response = _get_session_and_user(session_id)
+        _, user_id, error_response = _get_session_and_user(session_id)
         if error_response:
             return error_response
-
-        if user_id != session.get('tutorId'):
-            return jsonify({'error': 'Only the tutor can clear the whiteboard.'}), 403
 
         record = clear_whiteboard(session_id, user_id)
         return jsonify({'whiteboard': record})

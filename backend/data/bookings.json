@@ -5,5 +5,61 @@
     "studentId": "user_2",
     "tutorId": "user_1",
     "createdAt": "2026-04-05T07:58:43.027282+00:00"
+  },
+  {
+    "id": "booking_2",
+    "sessionId": "session_2",
+    "studentId": "user_6",
+    "tutorId": "user_3",
+    "createdAt": "2026-04-23T11:15:00+00:00"
+  },
+  {
+    "id": "booking_3",
+    "sessionId": "session_3",
+    "studentId": "user_7",
+    "tutorId": "user_3",
+    "createdAt": "2026-04-23T11:35:00+00:00"
+  },
+  {
+    "id": "booking_4",
+    "sessionId": "session_4",
+    "studentId": "user_8",
+    "tutorId": "user_3",
+    "createdAt": "2026-04-23T11:50:00+00:00"
+  },
+  {
+    "id": "booking_5",
+    "sessionId": "session_5",
+    "studentId": "user_9",
+    "tutorId": "user_3",
+    "createdAt": "2026-04-24T09:05:00+00:00"
+  },
+  {
+    "id": "booking_6",
+    "sessionId": "session_7",
+    "studentId": "user_2",
+    "tutorId": "user_5",
+    "createdAt": "2026-04-24T10:20:00+00:00"
+  },
+  {
+    "id": "booking_7",
+    "sessionId": "session_9",
+    "studentId": "user_2",
+    "tutorId": "user_1",
+    "createdAt": "2026-04-24T12:10:00+00:00"
+  },
+  {
+    "id": "booking_8",
+    "sessionId": "session_10",
+    "studentId": "user_6",
+    "tutorId": "user_3",
+    "createdAt": "2026-04-19T08:40:00+00:00"
+  },
+  {
+    "id": "booking_9",
+    "sessionId": "session_11",
+    "studentId": "user_7",
+    "tutorId": "user_4",
+    "createdAt": "2026-04-17T14:20:00+00:00"
   }
 ]

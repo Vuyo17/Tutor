@@ -1,15 +1,19 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  Clock3,
-  Moon,
-  MessageSquare,
+  Eraser,
+  File,
+  Hand,
   Mic,
+  MousePointer,
+  Pen,
   PhoneOff,
-  Settings,
+  Redo2,
   Share2,
-  Sun,
-  X,
+  Square,
+  Type,
+  Undo2,
+  VideoOff,
 } from 'lucide-react'
 
 import SessionChatPanel from '../components/SessionChatPanel.jsx'
@@ -17,54 +21,10 @@ import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
 import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whiteboard.js'
 
+import './LiveSessionPage.css'
+
 const BOARD_SYNC_INTERVAL_MS = 250
 const BOARD_SAVE_THROTTLE_MS = 120
-const BOOK_STORAGE_PREFIX = 'tutorflow-whiteboard-book-'
-
-const ROOM_THEMES = {
-  cobalt: {
-    label: 'Cobalt',
-    accent: '#2563eb',
-    accentSoft: 'rgba(37, 99, 235, 0.12)',
-    glow: 'rgba(37, 99, 235, 0.08)',
-  },
-  slate: {
-    label: 'Slate',
-    accent: '#475569',
-    accentSoft: 'rgba(71, 85, 105, 0.12)',
-    glow: 'rgba(71, 85, 105, 0.08)',
-  },
-  forest: {
-    label: 'Forest',
-    accent: '#15803d',
-    accentSoft: 'rgba(21, 128, 61, 0.12)',
-    glow: 'rgba(21, 128, 61, 0.08)',
-  },
-  plum: {
-    label: 'Plum',
-    accent: '#7c3aed',
-    accentSoft: 'rgba(124, 58, 237, 0.12)',
-    glow: 'rgba(124, 58, 237, 0.08)',
-  },
-}
-
-const BOARD_SURFACES = {
-  paper: {
-    label: 'Paper',
-    boardBackground: '#ffffff',
-    boardBorder: '#d7dde7',
-  },
-  canvas: {
-    label: 'Canvas',
-    boardBackground: '#f8fafc',
-    boardBorder: '#dbe4f0',
-  },
-  slate: {
-    label: 'Slate',
-    boardBackground: '#111827',
-    boardBorder: '#334155',
-  },
-}
 
 const emptyBoardScene = {
   elements: [],
@@ -83,27 +43,40 @@ function normalizeSceneData(sceneData) {
   }
 }
 
-function replacePageScene(pages, pageIndex, sceneData) {
-  const safePages = Array.isArray(pages) && pages.length > 0 ? pages : [emptyBoardScene]
-  const safeIndex = Math.max(0, Math.min(pageIndex, safePages.length - 1))
-  const nextPages = [...safePages]
-  nextPages[safeIndex] = normalizeSceneData(sceneData)
-  return nextPages
+function formatElapsedTime(startedAt) {
+  const startDate = new Date(startedAt)
+  if (Number.isNaN(startDate.getTime())) {
+    return '00:00:00'
+  }
+
+  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - startDate.getTime()) / 1000))
+  const hours = String(Math.floor(elapsedSeconds / 3600)).padStart(2, '0')
+  const minutes = String(Math.floor((elapsedSeconds % 3600) / 60)).padStart(2, '0')
+  const seconds = String(elapsedSeconds % 60).padStart(2, '0')
+
+  return `${hours}:${minutes}:${seconds}`
+}
+
+function getInitials(name) {
+  return (name || '')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
 }
 
 function LiveSessionPage({ currentUser }) {
   const { sessionId } = useParams()
-  const [isChatPaneOpen, setIsChatPaneOpen] = useState(false)
   const [session, setSession] = useState(null)
   const [liveStatus, setLiveStatus] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [boardScene, setBoardScene] = useState(emptyBoardScene)
-  const [whiteboardMode, setWhiteboardMode] = useState('infinite')
-  const [bookPages, setBookPages] = useState([emptyBoardScene])
-  const [bookLinesEnabled, setBookLinesEnabled] = useState(true)
-  const [currentBookPage, setCurrentBookPage] = useState(0)
   const [boardMeta, setBoardMeta] = useState(null)
+  const [elapsedLabel, setElapsedLabel] = useState('00:00:00')
+  const [activeTool, setActiveTool] = useState('selection')
   const boardMetaRef = useRef(null)
+  const whiteboardApiRef = useRef(null)
   const saveTimerRef = useRef(null)
   const pendingSceneRef = useRef(null)
   const isSavingSceneRef = useRef(false)
@@ -113,63 +86,28 @@ function LiveSessionPage({ currentUser }) {
     boardMetaRef.current = boardMeta
   }, [boardMeta])
 
-  const themeConfig = ROOM_THEMES.slate
-  const surfaceConfig = BOARD_SURFACES.canvas
   const isTutor = currentUser.role === 'tutor'
   const isLive = liveStatus?.status === 'live'
-  const roomTitle = session?.subject || 'Meeting session'
-  const activeBookPage = Math.max(0, Math.min(currentBookPage, Math.max(0, bookPages.length - 1)))
-  const activeSceneData = whiteboardMode === 'book' ? (bookPages[activeBookPage] || emptyBoardScene) : boardScene
-
-  const roomStyle = {
-    '--room-accent': themeConfig.accent,
-    '--room-accent-soft': themeConfig.accentSoft,
-    '--room-glow': themeConfig.glow,
-    '--room-board-background': surfaceConfig.boardBackground,
-    '--room-board-border': surfaceConfig.boardBorder,
-  }
+  const canDraw = Boolean(isLive && liveStatus?.canJoin)
+  const roomTitle = session?.subject || 'Live session'
 
   useEffect(() => {
-    try {
-      const rawValue = window.localStorage.getItem(`${BOOK_STORAGE_PREFIX}${sessionId}`)
-      if (!rawValue) {
-        return
-      }
-
-      const parsed = JSON.parse(rawValue)
-      const parsedPages = Array.isArray(parsed?.pages) && parsed.pages.length > 0
-        ? parsed.pages.map((page) => normalizeSceneData(page))
-        : [emptyBoardScene]
-      const parsedMode = parsed?.mode === 'book' ? 'book' : 'infinite'
-      const parsedPageIndex = Number.isInteger(parsed?.pageIndex)
-        ? Math.max(0, Math.min(parsed.pageIndex, parsedPages.length - 1))
-        : 0
-      const parsedBookLinesEnabled = typeof parsed?.bookLinesEnabled === 'boolean'
-        ? parsed.bookLinesEnabled
-        : true
-
-      setWhiteboardMode(parsedMode)
-      setBookPages(parsedPages)
-      setBookLinesEnabled(parsedBookLinesEnabled)
-      setCurrentBookPage(parsedPageIndex)
-    } catch {
-      setWhiteboardMode('infinite')
-      setBookPages([emptyBoardScene])
-      setBookLinesEnabled(true)
-      setCurrentBookPage(0)
-    }
-  }, [sessionId])
-
-  useEffect(() => {
-    const payload = {
-      mode: whiteboardMode,
-      pages: bookPages,
-      bookLinesEnabled,
-      pageIndex: activeBookPage,
+    if (!liveStatus?.startedAt) {
+      setElapsedLabel('00:00:00')
+      return undefined
     }
 
-    window.localStorage.setItem(`${BOOK_STORAGE_PREFIX}${sessionId}`, JSON.stringify(payload))
-  }, [activeBookPage, bookLinesEnabled, bookPages, sessionId, whiteboardMode])
+    const updateElapsed = () => {
+      setElapsedLabel(formatElapsedTime(liveStatus.startedAt))
+    }
+
+    updateElapsed()
+    const intervalId = window.setInterval(updateElapsed, 1000)
+
+    return () => {
+      window.clearInterval(intervalId)
+    }
+  }, [liveStatus?.startedAt])
 
   useEffect(() => {
     let intervalId
@@ -223,9 +161,6 @@ function LiveSessionPage({ currentUser }) {
 
         startTransition(() => {
           setBoardScene(normalizedRemoteScene)
-          if (whiteboardMode === 'book') {
-            setBookPages((currentPages) => replacePageScene(currentPages, activeBookPage, normalizedRemoteScene))
-          }
           setBoardMeta(whiteboard)
         })
       } catch (error) {
@@ -234,16 +169,14 @@ function LiveSessionPage({ currentUser }) {
     }
 
     loadWhiteboard()
-    if (currentUser.role !== 'tutor') {
-      intervalId = window.setInterval(loadWhiteboard, BOARD_SYNC_INTERVAL_MS)
-    }
+    intervalId = window.setInterval(loadWhiteboard, BOARD_SYNC_INTERVAL_MS)
 
     return () => {
       if (intervalId) {
         window.clearInterval(intervalId)
       }
     }
-  }, [activeBookPage, currentUser.id, currentUser.role, liveStatus?.status, sessionId, whiteboardMode])
+  }, [currentUser.id, liveStatus?.status, sessionId])
 
   useEffect(() => () => {
     if (saveTimerRef.current) {
@@ -310,17 +243,11 @@ function LiveSessionPage({ currentUser }) {
   const handleSceneChange = (nextScene) => {
     const normalizedNextScene = normalizeSceneData(nextScene)
 
-    if (whiteboardMode === 'book') {
-      setBookPages((currentPages) => replacePageScene(currentPages, activeBookPage, normalizedNextScene))
-    }
+    startTransition(() => {
+      setBoardScene(normalizedNextScene)
+    })
 
-    if (currentUser.role !== 'tutor') {
-      startTransition(() => {
-        setBoardScene(normalizedNextScene)
-      })
-    }
-
-    if (currentUser.role !== 'tutor' || liveStatus?.status !== 'live') {
+    if (!canDraw || liveStatus?.status !== 'live') {
       return
     }
 
@@ -340,9 +267,6 @@ function LiveSessionPage({ currentUser }) {
 
       startTransition(() => {
         setBoardScene(normalizedScene)
-        if (whiteboardMode === 'book') {
-          setBookPages((currentPages) => replacePageScene(currentPages, activeBookPage, normalizedScene))
-        }
         setBoardMeta(whiteboard)
       })
     } catch (error) {
@@ -350,132 +274,120 @@ function LiveSessionPage({ currentUser }) {
     }
   }
 
-  const isDarkTheme = document.documentElement.dataset.theme === 'dark'
+  const participantName = isTutor ? (session?.booking?.studentName || 'Student') : (session?.tutor?.name || 'Tutor')
+  const tutorName = session?.tutor?.name || 'Tutor'
+  const studentName = session?.booking?.studentName || 'Student'
 
-  const handleThemeToggle = () => {
-    const nextTheme = isDarkTheme ? 'light' : 'dark'
-    document.documentElement.dataset.theme = nextTheme
-    window.localStorage.setItem('tutorflow-theme', JSON.stringify(nextTheme))
-  }
-
-  const handleModeChange = (nextMode) => {
-    if (!isTutor || (nextMode !== 'book' && nextMode !== 'infinite') || nextMode === whiteboardMode) {
+  const selectTool = (toolType) => {
+    if (!canDraw || !whiteboardApiRef.current) {
       return
     }
 
-    setWhiteboardMode(nextMode)
+    const api = whiteboardApiRef.current
 
-    const sceneToSync = nextMode === 'book'
-      ? normalizeSceneData(bookPages[activeBookPage] || emptyBoardScene)
-      : normalizeSceneData(boardScene)
-
-    if (isLive) {
-      void queueSceneSync(sceneToSync)
-    }
-  }
-
-  const handleGoToPage = (targetIndex) => {
-    if (!isTutor || whiteboardMode !== 'book') {
+    if (typeof api.setActiveTool === 'function') {
+      api.setActiveTool({ type: toolType, locked: false })
+      setActiveTool(toolType)
       return
     }
 
-    const safeIndex = Math.max(0, Math.min(targetIndex, Math.max(0, bookPages.length - 1)))
-    const sceneToSync = normalizeSceneData(bookPages[safeIndex] || emptyBoardScene)
-
-    setCurrentBookPage(safeIndex)
-    setBoardScene(sceneToSync)
-
-    if (isLive) {
-      void queueSceneSync(sceneToSync)
+    if (typeof api.getAppState === 'function' && typeof api.updateScene === 'function') {
+      const currentAppState = api.getAppState()
+      api.updateScene({
+        appState: {
+          ...currentAppState,
+          activeTool: {
+            ...currentAppState.activeTool,
+            type: toolType,
+            customType: null,
+            locked: false,
+          },
+        },
+      })
+      setActiveTool(toolType)
     }
   }
 
-  const handleAddPage = () => {
-    if (!isTutor || whiteboardMode !== 'book') {
+  const triggerUndo = () => {
+    if (!canDraw || !whiteboardApiRef.current) {
       return
     }
 
-    const nextPage = normalizeSceneData(emptyBoardScene)
-    setBookPages((currentPages) => {
-      const safePages = Array.isArray(currentPages) && currentPages.length > 0 ? currentPages : [emptyBoardScene]
-      const appendedPages = [...safePages, nextPage]
-      const nextIndex = appendedPages.length - 1
-      setCurrentBookPage(nextIndex)
-      setBoardScene(nextPage)
-      if (isLive) {
-        void queueSceneSync(nextPage)
-      }
-      return appendedPages
-    })
+    const api = whiteboardApiRef.current
+    if (typeof api.history?.undo === 'function') {
+      api.history.undo()
+      return
+    }
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
   }
 
-  const handleToggleBookLines = () => {
-    if (!isTutor || whiteboardMode !== 'book') {
+  const triggerRedo = () => {
+    if (!canDraw || !whiteboardApiRef.current) {
       return
     }
 
-    setBookLinesEnabled((currentValue) => !currentValue)
+    const api = whiteboardApiRef.current
+    if (typeof api.history?.redo === 'function') {
+      api.history.redo()
+      return
+    }
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true }))
   }
 
   return (
-    <section className="page stack live-session-page live-session-page--minimal live-session-studio teams-room" style={roomStyle}>
-      {errorMessage ? <div className="error-banner">{errorMessage}</div> : null}
+    <section className="live-session-layout-shell">
+      {errorMessage ? <div className="error-banner live-session-error">{errorMessage}</div> : null}
 
-      <header className="teams-room__topbar">
-        <div className="teams-room__topbar-left">
-          <Clock3 size={16} strokeWidth={2} />
-          <span>01:31</span>
+      <header className="live-header-strip">
+        <div className="live-header-left">
+          <span className="live-dot" />
+          <strong>LIVE</strong>
+          <h1>{roomTitle}</h1>
+          <span>{`${tutorName} & ${studentName}`}</span>
         </div>
-
-        <div className="teams-room__topbar-right">
-          <button className={`teams-room__icon-button ${isChatPaneOpen ? 'is-active' : ''}`} type="button" aria-label="Open chat" onClick={() => setIsChatPaneOpen((currentValue) => !currentValue)}>
-            <MessageSquare size={16} strokeWidth={2} />
-          </button>
-          <div className="teams-room__settings-stack">
-            <button className="teams-room__icon-button" type="button" aria-label="Open settings">
-              <Settings size={16} strokeWidth={2} />
-            </button>
-            <button className="teams-room__theme-under-settings" type="button" aria-label="Toggle dark mode" onClick={handleThemeToggle}>
-              {isDarkTheme ? <Sun size={12} strokeWidth={2} /> : <Moon size={12} strokeWidth={2} />}
-              <span>{isDarkTheme ? 'Light' : 'Dark'}</span>
-            </button>
-          </div>
-          <button className="teams-room__icon-button" type="button" aria-label="Open microphone settings">
-            <Mic size={16} strokeWidth={2} />
-          </button>
-          <button className="teams-room__icon-button" type="button" aria-label="Share screen">
-            <Share2 size={16} strokeWidth={2} />
-          </button>
-          <Link aria-label="Leave session room" className="teams-room__leave-button" to={`/sessions/${sessionId}`}>
-            <PhoneOff size={16} strokeWidth={2} />
-            Leave
-          </Link>
+        <div className="live-header-right">
+          <span>{elapsedLabel}</span>
+          <span className="live-recording-pill">Recording</span>
         </div>
       </header>
 
-      <div className="live-session-canvas">
-        <section className="live-session-canvas__board">
+      <div className="live-main-grid">
+        <aside className="live-left-dock" aria-label="Whiteboard tools">
+          <button type="button" className={activeTool === 'selection' ? 'is-active' : ''} onClick={() => selectTool('selection')} disabled={!canDraw}><MousePointer size={18} strokeWidth={2} /></button>
+          <button type="button" className={activeTool === 'freedraw' ? 'is-active' : ''} onClick={() => selectTool('freedraw')} disabled={!canDraw}><Pen size={18} strokeWidth={2} /></button>
+          <button type="button" className={activeTool === 'eraser' ? 'is-active' : ''} onClick={() => selectTool('eraser')} disabled={!canDraw}><Eraser size={18} strokeWidth={2} /></button>
+          <button type="button" className={activeTool === 'text' ? 'is-active' : ''} onClick={() => selectTool('text')} disabled={!canDraw}><Type size={18} strokeWidth={2} /></button>
+          <button type="button" className={activeTool === 'rectangle' ? 'is-active' : ''} onClick={() => selectTool('rectangle')} disabled={!canDraw}><Square size={18} strokeWidth={2} /></button>
+          <button type="button" className={activeTool === 'hand' ? 'is-active' : ''} onClick={() => selectTool('hand')} disabled={!canDraw}><Hand size={18} strokeWidth={2} /></button>
+          <div className="live-left-dock-divider" />
+          <button type="button" onClick={triggerUndo} disabled={!canDraw}><Undo2 size={18} strokeWidth={2} /></button>
+          <button type="button" onClick={triggerRedo} disabled={!canDraw}><Redo2 size={18} strokeWidth={2} /></button>
+        </aside>
+
+        <section className="live-board-stage-shell">
           {isLive ? (
             <LiveWhiteboard
-              bookLinesEnabled={bookLinesEnabled}
-              canEdit={isTutor}
-              canvasMode={whiteboardMode}
-              currentPage={activeBookPage}
+              canEdit={canDraw}
               isLive={isLive}
               minimal
-              onAddPage={handleAddPage}
+              onActiveToolChange={setActiveTool}
+              onApiReady={(api) => {
+                whiteboardApiRef.current = api
+                setActiveTool(api?.getAppState?.()?.activeTool?.type || 'selection')
+                if (canDraw && typeof api?.setActiveTool === 'function') {
+                  api.setActiveTool({ type: 'freedraw', locked: false })
+                  setActiveTool('freedraw')
+                }
+              }}
               onClearBoard={handleClearBoard}
-              onModeChange={handleModeChange}
-              onNextPage={() => handleGoToPage(activeBookPage + 1)}
-              onPreviousPage={() => handleGoToPage(activeBookPage - 1)}
               onSceneChange={handleSceneChange}
-              onToggleBookLines={handleToggleBookLines}
-              pageCount={bookPages.length}
-              sceneData={activeSceneData}
-              theme={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
+              sceneData={boardScene}
+              theme="light"
             />
           ) : (
-            <div className="live-panel-placeholder live-panel-placeholder--fullscreen">
+            <div className="live-waiting-card">
               <strong>Waiting for session start</strong>
               <p>
                 {isTutor
@@ -486,19 +398,38 @@ function LiveSessionPage({ currentUser }) {
           )}
         </section>
 
-        <aside className={`teams-room__chat-panel ${isChatPaneOpen ? 'is-open' : 'is-closed'}`}>
-          <div className="teams-room__chat-header">
-            <div className="teams-room__chat-title">
-              <span className="eyebrow">Session chat</span>
-              <h2>{roomTitle}</h2>
-            </div>
-            <button className="teams-room__icon-button teams-room__icon-button--light" type="button" aria-label="Close chat" onClick={() => setIsChatPaneOpen(false)}>
-              <X size={15} strokeWidth={2} />
-            </button>
-          </div>
-          <SessionChatPanel currentUser={currentUser} minimal sessionId={sessionId} />
+        <aside className="live-right-rail">
+          <section className="live-video-stack">
+            <article className="live-video-card is-tutor">
+              <div className="live-video-avatar">{getInitials(tutorName)}</div>
+              <div className="live-video-caption">{tutorName} · Tutor</div>
+            </article>
+
+            <article className="live-video-card is-student is-active">
+              <div className="live-video-avatar">{getInitials(studentName)}</div>
+              <div className="live-video-caption">You</div>
+            </article>
+          </section>
+
+          <section className="live-chat-shell">
+            <header>
+              <span>CHAT</span>
+            </header>
+            <SessionChatPanel currentUser={currentUser} minimal sessionId={sessionId} />
+          </section>
         </aside>
       </div>
+
+      <footer className="live-bottom-controls">
+        <button type="button"><Mic size={16} strokeWidth={2} />Mic</button>
+        <button type="button" className="is-danger-soft"><VideoOff size={16} strokeWidth={2} />Camera off</button>
+        <button type="button"><Share2 size={16} strokeWidth={2} />Share screen</button>
+        <button type="button"><File size={16} strokeWidth={2} />Files</button>
+        <button type="button"><Hand size={16} strokeWidth={2} />Raise hand</button>
+        <Link to={`/sessions/${sessionId}`}><PhoneOff size={16} strokeWidth={2} />Leave session</Link>
+      </footer>
+
+      <div className="live-hidden-helper">{participantName}</div>
     </section>
   )
 }

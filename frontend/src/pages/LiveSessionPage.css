@@ -1,0 +1,341 @@
+.live-session-layout-shell {
+  min-height: 100svh;
+  background: #171819;
+  color: #f8fafc;
+  display: grid;
+  grid-template-rows: 46px 1fr 64px;
+  overflow: hidden;
+}
+
+.live-session-error {
+  position: fixed;
+  top: 52px;
+  left: 16px;
+  z-index: 40;
+  max-width: 420px;
+}
+
+.live-header-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: #1f2022;
+  border-bottom: 1px solid #2e3136;
+}
+
+.live-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.live-header-left strong {
+  color: #f87171;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+}
+
+.live-header-left h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1;
+  color: #f9fafb;
+  white-space: nowrap;
+}
+
+.live-header-left span {
+  color: #a1a1aa;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #ef4444;
+}
+
+.live-header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #e4e4e7;
+  font-size: 0.92rem;
+}
+
+.live-recording-pill {
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.24);
+  color: #34d399;
+  padding: 5px 10px;
+}
+
+.live-main-grid {
+  display: grid;
+  grid-template-columns: 52px 1fr 260px;
+  gap: 8px;
+  padding: 8px;
+  min-height: 0;
+}
+
+.live-left-dock {
+  background: linear-gradient(180deg, #2a2d31, #222428);
+  border: 1px solid #32363d;
+  border-radius: 12px;
+  padding: 8px 6px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.live-left-dock button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #d1d5db;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.live-left-dock button:hover {
+  background: #343841;
+}
+
+.live-left-dock button.is-active {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.live-left-dock button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.live-left-dock-divider {
+  height: 1px;
+  background: #3e434d;
+  margin: 4px 2px;
+}
+
+.live-board-stage-shell {
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f8fafc;
+  border: 1px solid #2f3136;
+}
+
+.live-board-stage-shell .whiteboard-shell,
+.live-board-stage-shell .whiteboard-focus-frame--minimal,
+.live-board-stage-shell .whiteboard-stage,
+.live-board-stage-shell .whiteboard-stage .excalidraw {
+  min-height: 100%;
+  height: 100%;
+}
+
+.live-board-stage-shell .whiteboard-focus-frame--minimal {
+  border: 0;
+}
+
+.live-board-stage-shell .whiteboard-canvas-mode-dock {
+  top: 10px;
+}
+
+.live-right-rail {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+}
+
+.live-video-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.live-video-card {
+  min-height: 148px;
+  border-radius: 10px;
+  border: 1px solid #2f3136;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.live-video-card.is-tutor {
+  background: #501f0f;
+}
+
+.live-video-card.is-student {
+  background: #2b2866;
+}
+
+.live-video-card.is-active {
+  box-shadow: inset 0 0 0 2px #34d399;
+}
+
+.live-video-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #2f2f2f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.live-video-caption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  background: rgba(12, 13, 15, 0.76);
+  color: #f5f5f5;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  padding: 4px 8px;
+}
+
+.live-chat-shell {
+  min-height: 0;
+  border-radius: 10px;
+  border: 1px solid #2f3136;
+  background: linear-gradient(180deg, #25272b, #1d1f23);
+  padding: 8px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.live-chat-shell > header {
+  padding: 2px 2px 8px;
+}
+
+.live-chat-shell > header span {
+  font-size: 0.9rem;
+  color: #9ca3af;
+  letter-spacing: 0.03em;
+}
+
+.live-chat-shell .session-chat-panel--minimal {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+}
+
+.live-chat-shell .session-chat-panel__header--minimal,
+.live-chat-shell .session-chat-panel__titleblock--minimal {
+  display: none;
+}
+
+.live-chat-shell .session-chat-stream {
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 0 2px;
+}
+
+.live-chat-shell .live-chat-thread {
+  max-height: 100%;
+}
+
+.live-chat-shell .session-chat-message {
+  max-width: 100%;
+  background: #373b43;
+  border: 0;
+  color: #f3f4f6;
+}
+
+.live-chat-shell .session-chat-message.mine {
+  background: #5549c3;
+}
+
+.live-chat-shell .session-chat-message__meta span {
+  color: #c0c4cc;
+}
+
+.live-chat-shell .session-chat-message p {
+  color: inherit;
+}
+
+.live-chat-shell .session-chat-composer {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 8px;
+}
+
+.live-chat-shell .session-chat-composer__textarea {
+  min-height: 56px;
+  border-radius: 8px;
+  background: #17181c;
+  border: 1px solid #3b4049;
+  color: #f3f4f6;
+}
+
+.live-chat-shell .session-chat-composer__actions {
+  justify-items: end;
+}
+
+.live-chat-shell .session-chat-composer__actions .button {
+  width: auto;
+  background: #4f46e5;
+  box-shadow: none;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+
+.live-bottom-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-top: 1px solid #2d3138;
+  background: #1b1d21;
+}
+
+.live-bottom-controls button,
+.live-bottom-controls a {
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: #2f343d;
+  color: #f3f4f6;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.live-bottom-controls button.is-danger-soft {
+  background: #5b2222;
+}
+
+.live-bottom-controls a {
+  background: #ef4444;
+}
+
+.live-waiting-card {
+  min-height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 8px;
+  color: #334155;
+}
+
+.live-hidden-helper {
+  display: none;
+}

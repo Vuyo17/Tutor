@@ -5,8 +5,11 @@
     "email": "tutor@gmail.com",
     "password": "123456",
     "role": "tutor",
-    "subjects": [],
-    "bio": "",
+    "subjects": [
+      "Mathematics",
+      "Physics"
+    ],
+    "bio": "Focused on clear explanations and exam preparation.",
     "createdAt": "2026-04-05T07:55:33.153987+00:00"
   },
   {
@@ -15,8 +18,104 @@
     "email": "student@gmail.com",
     "password": "123456",
     "role": "student",
-    "subjects": [],
-    "bio": "",
+    "subjects": [
+      "Calculus",
+      "Physics"
+    ],
+    "bio": "Preparing for end-of-term assessments.",
     "createdAt": "2026-04-05T07:58:29.412680+00:00"
+  },
+  {
+    "id": "user_3",
+    "name": "Dr. Daniel Kapoor",
+    "email": "daniel.kapoor@gmail.com",
+    "password": "123456",
+    "role": "tutor",
+    "subjects": [
+      "Calculus",
+      "Physics",
+      "Algebra"
+    ],
+    "bio": "10+ years teaching high school and first-year university math.",
+    "createdAt": "2026-04-06T09:10:00+00:00"
+  },
+  {
+    "id": "user_4",
+    "name": "Sara Mensah",
+    "email": "sara.mensah@gmail.com",
+    "password": "123456",
+    "role": "tutor",
+    "subjects": [
+      "English",
+      "Essay Writing",
+      "Literature"
+    ],
+    "bio": "Helps students structure essays and improve analytical writing.",
+    "createdAt": "2026-04-07T10:20:00+00:00"
+  },
+  {
+    "id": "user_5",
+    "name": "Omar Rahman",
+    "email": "omar.rahman@gmail.com",
+    "password": "123456",
+    "role": "tutor",
+    "subjects": [
+      "Chemistry",
+      "Biology"
+    ],
+    "bio": "Interactive science lessons with lots of practical examples.",
+    "createdAt": "2026-04-08T11:30:00+00:00"
+  },
+  {
+    "id": "user_6",
+    "name": "Amelia Thompson",
+    "email": "amelia.thompson@gmail.com",
+    "password": "123456",
+    "role": "student",
+    "subjects": [
+      "Calculus",
+      "Physics"
+    ],
+    "bio": "Grade 11 student preparing for AP exams.",
+    "createdAt": "2026-04-10T08:15:00+00:00"
+  },
+  {
+    "id": "user_7",
+    "name": "Marcus Owusu",
+    "email": "marcus.owusu@gmail.com",
+    "password": "123456",
+    "role": "student",
+    "subjects": [
+      "Algebra",
+      "Geometry"
+    ],
+    "bio": "Grade 10 student aiming to improve problem-solving speed.",
+    "createdAt": "2026-04-10T08:40:00+00:00"
+  },
+  {
+    "id": "user_8",
+    "name": "Priya Singh",
+    "email": "priya.singh@gmail.com",
+    "password": "123456",
+    "role": "student",
+    "subjects": [
+      "Physics",
+      "Chemistry"
+    ],
+    "bio": "Grade 12 student targeting top university admissions.",
+    "createdAt": "2026-04-10T09:05:00+00:00"
+  },
+  {
+    "id": "user_9",
+    "name": "James Lin",
+    "email": "james.lin@gmail.com",
+    "password": "123456",
+    "role": "student",
+    "subjects": [
+      "Calculus",
+      "Statistics"
+    ],
+    "bio": "Grade 11 student focused on core math mastery.",
+    "createdAt": "2026-04-10T09:20:00+00:00"
   }
 ]

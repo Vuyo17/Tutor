@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 
 import { getBookings } from '../services/bookings.js'
 import { getNotifications } from '../services/notifications.js'
@@ -8,8 +8,21 @@ import { getTutors } from '../services/users.js'
 
 import './DashboardPage.css'
 
-const STUDENT_NAV_ITEMS = ['Dashboard', 'Sessions', 'Materials', 'Messages', 'Progress']
-const TUTOR_NAV_ITEMS = ['Dashboard', 'My students', 'Schedule', 'Materials', 'Reports']
+const STUDENT_NAV_ITEMS = [
+  { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Sessions', to: '/sessions' },
+  { label: 'Materials', to: '/dashboard' },
+  { label: 'Messages', to: '/dashboard' },
+  { label: 'Progress', to: '/dashboard' },
+]
+
+const TUTOR_NAV_ITEMS = [
+  { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Sessions', to: '/sessions' },
+  { label: 'My students', to: '/dashboard' },
+  { label: 'Materials', to: '/dashboard' },
+  { label: 'Reports', to: '/dashboard' },
+]
 const STUDENT_ASSIGNMENTS = [
   { task: 'Integration practice set 4', subject: 'Calculus', due: 'Apr 27', status: 'Pending' },
   { task: "Newton's laws worksheet", subject: 'Physics', due: 'Apr 29', status: 'Pending' },
@@ -201,8 +214,14 @@ function DashboardPage({ currentUser, onLogout }) {
         </div>
 
         <nav className="dashboard-nav" aria-label="Dashboard sections">
-          {navItems.map((item, index) => (
-            <button key={item} type="button" className={index === 0 ? 'is-active' : ''}>{item}</button>
+          {navItems.map((item) => (
+            <NavLink
+              key={item.label}
+              to={item.to}
+              className={({ isActive }) => (isActive ? 'is-active' : '')}
+            >
+              {item.label}
+            </NavLink>
           ))}
         </nav>
 

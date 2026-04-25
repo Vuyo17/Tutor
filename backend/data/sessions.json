@@ -2,11 +2,111 @@
   {
     "id": "session_1",
     "tutorId": "user_1",
-    "subject": "maths",
+    "subject": "Maths Foundations",
     "scheduledAt": "2026-04-05T09:56",
-    "description": "maths class",
+    "description": "Reviewing algebra fundamentals and equation balancing.",
     "price": 0.0,
     "durationMinutes": 60,
     "liveStartedAt": "2026-04-05T07:58:57.244946+00:00"
+  },
+  {
+    "id": "session_2",
+    "tutorId": "user_3",
+    "subject": "Calculus - Integrals",
+    "scheduledAt": "2026-04-25T16:00",
+    "description": "Definite and indefinite integrals with worked examples.",
+    "price": 35.0,
+    "durationMinutes": 60,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_3",
+    "tutorId": "user_3",
+    "subject": "Algebra Basics Review",
+    "scheduledAt": "2026-04-25T17:30",
+    "description": "Linear equations, factoring, and graph interpretation practice.",
+    "price": 30.0,
+    "durationMinutes": 60,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_4",
+    "tutorId": "user_3",
+    "subject": "Physics - Momentum",
+    "scheduledAt": "2026-04-25T19:00",
+    "description": "Conservation of momentum and collision problem walkthrough.",
+    "price": 40.0,
+    "durationMinutes": 90,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_5",
+    "tutorId": "user_3",
+    "subject": "Calculus Problem Lab",
+    "scheduledAt": "2026-04-29T17:00",
+    "description": "Timed mixed-difficulty calculus drills and solution strategies.",
+    "price": 38.0,
+    "durationMinutes": 60,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_6",
+    "tutorId": "user_4",
+    "subject": "Essay Writing Clinic",
+    "scheduledAt": "2026-04-26T14:00",
+    "description": "Building strong thesis statements and paragraph flow.",
+    "price": 28.0,
+    "durationMinutes": 60,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_7",
+    "tutorId": "user_5",
+    "subject": "Chemistry - Stoichiometry",
+    "scheduledAt": "2026-04-27T15:00",
+    "description": "Mole ratios, balancing equations, and reaction yield problems.",
+    "price": 33.0,
+    "durationMinutes": 60,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_8",
+    "tutorId": "user_1",
+    "subject": "Maths Revision Sprint",
+    "scheduledAt": "2026-04-29T10:00",
+    "description": "Quick-fire revision session covering key exam topics.",
+    "price": 20.0,
+    "durationMinutes": 45,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_9",
+    "tutorId": "user_1",
+    "subject": "Mechanics Fundamentals",
+    "scheduledAt": "2026-04-30T11:30",
+    "description": "Forces, acceleration, and free-body diagram essentials.",
+    "price": 26.0,
+    "durationMinutes": 60,
+    "liveStartedAt": null
+  },
+  {
+    "id": "session_10",
+    "tutorId": "user_3",
+    "subject": "Differentiation Drills",
+    "scheduledAt": "2026-04-20T15:00",
+    "description": "Derivative rules with targeted timed practice questions.",
+    "price": 34.0,
+    "durationMinutes": 60,
+    "liveStartedAt": "2026-04-20T15:00:00+00:00"
+  },
+  {
+    "id": "session_11",
+    "tutorId": "user_4",
+    "subject": "SAT Verbal Strategy",
+    "scheduledAt": "2026-04-18T13:30",
+    "description": "Reading comprehension strategy and error analysis workshop.",
+    "price": 29.0,
+    "durationMinutes": 60,
+    "liveStartedAt": "2026-04-18T13:35:00+00:00"
   }
 ]
