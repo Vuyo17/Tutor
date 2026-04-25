@@ -5,6 +5,11 @@ export async function getTutors() {
   return response.users
 }
 
+export async function getUserById(userId) {
+  const response = await apiRequest(`/users/${userId}`)
+  return response.user
+}
+
 export async function updateProfile(userId, payload) {
   const response = await apiRequest(`/users/${userId}`, {
     method: 'PUT',

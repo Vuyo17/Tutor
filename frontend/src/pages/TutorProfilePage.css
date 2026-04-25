@@ -1,0 +1,245 @@
+.tutor-profile-shell {
+  min-height: 100svh;
+  background: #f5f3ee;
+  padding: 32px 24px;
+}
+
+.tutor-profile-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  color: #888;
+}
+
+.tutor-profile-content {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.tutor-profile-back {
+  color: #1e3a5f;
+  font-size: 0.9rem;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.tutor-profile-back:hover {
+  text-decoration: underline;
+}
+
+.tutor-profile-hero {
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #e5e0d8;
+  padding: 28px;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.tutor-profile-avatar {
+  width: 80px;
+  height: 80px;
+  min-width: 80px;
+  border-radius: 50%;
+  background: #1e3a5f;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.tutor-profile-hero-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutor-profile-hero-info h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #1a1a1a;
+}
+
+.tutor-profile-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.tutor-profile-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tutor-profile-message-btn {
+  margin-left: auto;
+  align-self: center;
+}
+
+.tutor-profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.tutor-profile-section {
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #e5e0d8;
+  padding: 22px;
+}
+
+.tutor-profile-section h2 {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #222;
+}
+
+.tutor-profile-section p {
+  font-size: 0.92rem;
+  color: #555;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.tutor-profile-section--full {
+  grid-column: 1 / -1;
+}
+
+.tutor-profile-empty {
+  color: #aaa;
+  font-size: 0.88rem;
+}
+
+.tutor-profile-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutor-profile-session-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #faf9f6;
+  border: 1px solid #e8e4de;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.12s;
+}
+
+.tutor-profile-session-card:hover {
+  background: #f0ede7;
+}
+
+.tutor-profile-session-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 36px;
+}
+
+.tutor-profile-session-month {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #888;
+  letter-spacing: 0.04em;
+}
+
+.tutor-profile-session-day {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #1e3a5f;
+  line-height: 1;
+}
+
+.tutor-profile-session-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tutor-profile-session-info strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tutor-profile-session-info span {
+  font-size: 0.78rem;
+  color: #888;
+}
+
+.tutor-profile-open-badge {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.tutor-profile-reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tutor-profile-review-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #faf9f6;
+  border: 1px solid #e8e4de;
+}
+
+.tutor-profile-review-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.tutor-profile-review-header strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tutor-profile-review-date {
+  font-size: 0.78rem;
+  color: #aaa;
+  margin-left: auto;
+}
+
+.tutor-profile-review-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #555;
+  line-height: 1.5;
+}
+
+/* Star rating */
+.star-rating {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.star {
+  font-size: 1rem;
+  color: #d1d5db;
+}
+
+.star--filled {
+  color: #f59e0b;
+}
