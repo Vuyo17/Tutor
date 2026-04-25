@@ -77,6 +77,7 @@ function LiveSessionPage({ currentUser }) {
   const [elapsedLabel, setElapsedLabel] = useState('00:00:00')
   const [activeTool, setActiveTool] = useState('selection')
   const [presenceMap, setPresenceMap] = useState({})
+  const [showVideo, setShowVideo] = useState(false)
   const boardMetaRef = useRef(null)
   const whiteboardApiRef = useRef(null)
   const saveTimerRef = useRef(null)
@@ -493,23 +494,39 @@ function LiveSessionPage({ currentUser }) {
         </section>
 
         <aside className="live-right-rail">
-          <section className="live-video-stack">
-            <article className="live-video-card is-tutor">
-              <div className="live-video-avatar">
-                {getInitials(tutorName)}
-                {Object.values(presenceMap).length > 0 && <span className="live-presence-dot" />}
+          {showVideo ? (
+            <section className="live-jitsi-panel">
+              <div className="live-jitsi-header">
+                <span>VIDEO CALL</span>
+                <button type="button" className="live-jitsi-close" onClick={() => setShowVideo(false)}>✕</button>
               </div>
-              <div className="live-video-caption">{tutorName} · Tutor</div>
-            </article>
+              <iframe
+                allow="camera; microphone; display-capture; autoplay; clipboard-write"
+                allowFullScreen
+                className="live-jitsi-frame"
+                src={`https://meet.jit.si/tutorflow-${sessionId}#userInfo.displayName="${encodeURIComponent(currentUser.name)}"&config.startWithVideoMuted=false&config.startWithAudioMuted=false&interfaceConfig.SHOW_JITSI_WATERMARK=false&interfaceConfig.TOOLBAR_BUTTONS=[]`}
+                title="Video call"
+              />
+            </section>
+          ) : (
+            <section className="live-video-stack">
+              <article className="live-video-card is-tutor">
+                <div className="live-video-avatar">
+                  {getInitials(tutorName)}
+                  {Object.values(presenceMap).length > 0 && <span className="live-presence-dot" />}
+                </div>
+                <div className="live-video-caption">{tutorName} · Tutor</div>
+              </article>
 
-            <article className="live-video-card is-student is-active">
-              <div className="live-video-avatar">
-                {getInitials(studentName)}
-                <span className="live-presence-dot" />
-              </div>
-              <div className="live-video-caption">You</div>
-            </article>
-          </section>
+              <article className="live-video-card is-student is-active">
+                <div className="live-video-avatar">
+                  {getInitials(studentName)}
+                  <span className="live-presence-dot" />
+                </div>
+                <div className="live-video-caption">You</div>
+              </article>
+            </section>
+          )}
 
           <section className="live-chat-shell">
             <header>
@@ -521,8 +538,22 @@ function LiveSessionPage({ currentUser }) {
       </div>
 
       <footer className="live-bottom-controls">
-        <button type="button"><Mic size={16} strokeWidth={2} />Mic</button>
-        <button type="button" className="is-danger-soft"><VideoOff size={16} strokeWidth={2} />Camera off</button>
+        <button
+          type="button"
+          className={showVideo ? 'is-active' : ''}
+          onClick={() => setShowVideo((v) => !v)}
+        >
+          <Mic size={16} strokeWidth={2} />
+          {showVideo ? 'In call' : 'Join call'}
+        </button>
+        <button
+          type="button"
+          className={showVideo ? 'is-danger-soft' : ''}
+          onClick={() => setShowVideo((v) => !v)}
+        >
+          <VideoOff size={16} strokeWidth={2} />
+          {showVideo ? 'End call' : 'Video call'}
+        </button>
         <button type="button"><Share2 size={16} strokeWidth={2} />Share screen</button>
         <button type="button"><File size={16} strokeWidth={2} />Files</button>
         <button type="button"><Hand size={16} strokeWidth={2} />Raise hand</button>
