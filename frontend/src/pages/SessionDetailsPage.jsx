@@ -276,9 +276,9 @@ function SessionDetailsPage({ currentUser }) {
             </button>
           ) : null}
           {currentUser.role === 'student' && isBookedByAnotherStudent ? (
-            <button className="button-secondary" type="button" disabled>
+            <p className="meta">
               Session unavailable
-            </button>
+            </p>
           ) : null}
           {currentUser.role === 'student' && isBookedByCurrentStudent && sessionHasEnded && !hasSubmittedReview ? (
             <form className="form-stack" onSubmit={handleReviewSubmit}>

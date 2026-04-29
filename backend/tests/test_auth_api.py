@@ -28,6 +28,10 @@ class AuthApiTestCase(unittest.TestCase):
             'bookings': temp_data_dir / 'bookings.json',
             'messages': temp_data_dir / 'messages.json',
             'reviews': temp_data_dir / 'reviews.json',
+            'session_whiteboards': temp_data_dir / 'session_whiteboards.json',
+            'direct_messages': temp_data_dir / 'direct_messages.json',
+            'notifications_read': temp_data_dir / 'notifications_read.json',
+            'recordings': temp_data_dir / 'recordings.json',
         }
         storage.LOCKS = {name: threading.Lock() for name in storage.DATA_FILES}
         storage.initialize_data_files()

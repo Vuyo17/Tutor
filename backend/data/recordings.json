@@ -1,0 +1,53 @@
+[
+  {
+    "sessionId": "session_1",
+    "subject": "Maths Foundations",
+    "tutorId": "user_1",
+    "tutorName": "tutor",
+    "studentId": "user_2",
+    "studentName": "student",
+    "startedAt": "2026-04-05T07:58:57.244946+00:00",
+    "endedAt": "2026-04-05T10:56:00+00:00",
+    "durationMinutes": 60,
+    "status": "ready",
+    "whiteboardElementCount": 0,
+    "whiteboardUpdatedAt": "2026-04-25T22:53:06.322448+00:00",
+    "playbackUrl": "/sessions/session_1/live",
+    "createdAt": "2026-04-29T21:08:13.776958+00:00",
+    "id": "recording_1"
+  },
+  {
+    "sessionId": "session_10",
+    "subject": "Differentiation Drills",
+    "tutorId": "user_3",
+    "tutorName": "Dr. Daniel Kapoor",
+    "studentId": "user_6",
+    "studentName": "Amelia Thompson",
+    "startedAt": "2026-04-20T15:00:00+00:00",
+    "endedAt": "2026-04-20T16:00:00+00:00",
+    "durationMinutes": 60,
+    "status": "ready",
+    "whiteboardElementCount": 0,
+    "whiteboardUpdatedAt": null,
+    "playbackUrl": "/sessions/session_10/live",
+    "createdAt": "2026-04-29T21:08:13.778330+00:00",
+    "id": "recording_2"
+  },
+  {
+    "sessionId": "session_11",
+    "subject": "SAT Verbal Strategy",
+    "tutorId": "user_4",
+    "tutorName": "Sara Mensah",
+    "studentId": "user_7",
+    "studentName": "Marcus Owusu",
+    "startedAt": "2026-04-18T13:35:00+00:00",
+    "endedAt": "2026-04-18T14:30:00+00:00",
+    "durationMinutes": 60,
+    "status": "ready",
+    "whiteboardElementCount": 0,
+    "whiteboardUpdatedAt": null,
+    "playbackUrl": "/sessions/session_11/live",
+    "createdAt": "2026-04-29T21:08:13.779663+00:00",
+    "id": "recording_3"
+  }
+]

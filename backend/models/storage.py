@@ -17,15 +17,18 @@ DATA_FILES = {
     'session_whiteboards': DATA_DIR / 'session_whiteboards.json',
     'direct_messages': DATA_DIR / 'direct_messages.json',
     'notifications_read': DATA_DIR / 'notifications_read.json',
+    'recordings': DATA_DIR / 'recordings.json',
 }
 LOCKS = {name: threading.Lock() for name in DATA_FILES}
 
 
 def initialize_data_files():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    for path in DATA_FILES.values():
+    for name, path in DATA_FILES.items():
         if not path.exists() or path.stat().st_size == 0:
-            path.write_text('[]', encoding='utf-8')
+            # notifications_read should be a dict, others should be lists
+            default_content = '{}' if name == 'notifications_read' else '[]'
+            path.write_text(default_content, encoding='utf-8')
 
 
 def read_json(name):
@@ -35,12 +38,12 @@ def read_json(name):
     with LOCKS[name]:
         raw = path.read_text(encoding='utf-8').strip()
         if not raw:
-            return []
+            return {} if name == 'notifications_read' else []
         try:
             data = json.loads(raw)
-            return data if isinstance(data, list) else []
+            return data
         except json.JSONDecodeError:
-            return []
+            return {} if name == 'notifications_read' else []
 
 
 def write_json(name, payload):

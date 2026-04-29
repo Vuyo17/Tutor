@@ -10,6 +10,7 @@ from routes.bookings import bookings_blueprint
 from routes.direct_messages import direct_messages_blueprint
 from routes.messages import messages_blueprint
 from routes.notifications import notifications_blueprint
+from routes.recordings import recordings_blueprint
 from routes.reviews import reviews_blueprint
 from routes.sessions import sessions_blueprint
 from routes.socket_events import register_socket_events
@@ -33,6 +34,7 @@ def create_app():
     app.register_blueprint(direct_messages_blueprint, url_prefix='/api')
     app.register_blueprint(messages_blueprint, url_prefix='/api')
     app.register_blueprint(notifications_blueprint, url_prefix='/api')
+    app.register_blueprint(recordings_blueprint, url_prefix='/api')
     app.register_blueprint(reviews_blueprint, url_prefix='/api')
     app.register_blueprint(sessions_blueprint, url_prefix='/api')
     app.register_blueprint(users_blueprint, url_prefix='/api')

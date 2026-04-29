@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
+import { ToastProvider } from './components/ToastCenter.jsx'
 import useLocalStorage from './hooks/useLocalStorage.js'
 import CalendarPage from './pages/CalendarPage.jsx'
 import ChatPage from './pages/ChatPage.jsx'
@@ -8,6 +9,7 @@ import DashboardPage from './pages/DashboardPage.jsx'
 import LiveSessionPage from './pages/LiveSessionPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MessagesPage from './pages/MessagesPage.jsx'
+import RecordingsPage from './pages/RecordingsPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import SessionDetailsPage from './pages/SessionDetailsPage.jsx'
 import SessionsPage from './pages/SessionsPage.jsx'
@@ -49,8 +51,9 @@ function App() {
   }
 
   return (
-    <div className="desktop-shell">
-      <Routes>
+    <ToastProvider currentUser={currentUser}>
+      <div className="desktop-shell">
+        <Routes>
         <Route
           path="/login"
           element={(
@@ -116,6 +119,14 @@ function App() {
           )}
         />
         <Route
+          path="/recordings"
+          element={(
+            <ProtectedRoute user={currentUser}>
+              <RecordingsPage currentUser={currentUser} />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
           path="/tutors/:tutorId"
           element={(
             <ProtectedRoute user={currentUser}>
@@ -132,8 +143,9 @@ function App() {
           )}
         />
         <Route path="*" element={<Navigate to={currentUser ? '/dashboard' : '/login'} replace />} />
-      </Routes>
-    </div>
+        </Routes>
+      </div>
+    </ToastProvider>
   )
 }
 

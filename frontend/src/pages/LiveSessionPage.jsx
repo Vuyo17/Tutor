@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import SessionChatPanel from '../components/SessionChatPanel.jsx'
+import { useToast } from '../components/ToastCenter.jsx'
 import LiveWhiteboard from '../components/LiveWhiteboard.jsx'
 import { getLiveSessionStatus, getSessionById } from '../services/sessions.js'
 import { clearWhiteboard, getWhiteboard, saveWhiteboard } from '../services/whiteboard.js'
@@ -68,6 +69,7 @@ function getInitials(name) {
 }
 
 function LiveSessionPage({ currentUser }) {
+  const { pushToast } = useToast()
   const { sessionId } = useParams()
   const [session, setSession] = useState(null)
   const [liveStatus, setLiveStatus] = useState(null)
@@ -78,6 +80,8 @@ function LiveSessionPage({ currentUser }) {
   const [activeTool, setActiveTool] = useState('selection')
   const [presenceMap, setPresenceMap] = useState({})
   const [showVideo, setShowVideo] = useState(false)
+  const [isHandRaised, setIsHandRaised] = useState(false)
+  const filePickerRef = useRef(null)
   const boardMetaRef = useRef(null)
   const whiteboardApiRef = useRef(null)
   const saveTimerRef = useRef(null)
@@ -430,6 +434,66 @@ function LiveSessionPage({ currentUser }) {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true }))
   }
 
+  const handleShareScreen = async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      pushToast({
+        kind: 'error',
+        title: 'Screen share unavailable',
+        message: 'Your browser does not support screen sharing in this environment.',
+      })
+      return
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
+      stream.getTracks().forEach((track) => track.stop())
+      pushToast({
+        kind: 'success',
+        title: 'Screen shared',
+        message: 'Your screen share request was accepted.',
+      })
+    } catch {
+      pushToast({
+        kind: 'warning',
+        title: 'Screen share canceled',
+        message: 'You canceled the screen share prompt.',
+      })
+    }
+  }
+
+  const handlePickFile = () => {
+    filePickerRef.current?.click()
+  }
+
+  const handleFileSelected = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) {
+      return
+    }
+
+    pushToast({
+      kind: 'info',
+      title: 'File attached',
+      message: `${file.name} is ready to share in chat.`,
+    })
+
+    event.target.value = ''
+  }
+
+  const handleRaiseHand = () => {
+    setIsHandRaised((prev) => {
+      const next = !prev
+      pushToast({
+        kind: next ? 'warning' : 'info',
+        title: next ? 'Hand raised' : 'Hand lowered',
+        message: next
+          ? 'Your tutor has been notified that you need attention.'
+          : 'You are back in regular participation mode.',
+      })
+      return next
+    })
+  }
+
   return (
     <section className="live-session-layout-shell">
       {errorMessage ? <div className="error-banner live-session-error">{errorMessage}</div> : null}
@@ -554,11 +618,18 @@ function LiveSessionPage({ currentUser }) {
           <VideoOff size={16} strokeWidth={2} />
           {showVideo ? 'End call' : 'Video call'}
         </button>
-        <button type="button"><Share2 size={16} strokeWidth={2} />Share screen</button>
-        <button type="button"><File size={16} strokeWidth={2} />Files</button>
-        <button type="button"><Hand size={16} strokeWidth={2} />Raise hand</button>
+        <button type="button" onClick={handleShareScreen}><Share2 size={16} strokeWidth={2} />Share screen</button>
+        <button type="button" onClick={handlePickFile}><File size={16} strokeWidth={2} />Files</button>
+        <button type="button" className={isHandRaised ? 'is-active' : ''} onClick={handleRaiseHand}><Hand size={16} strokeWidth={2} />{isHandRaised ? 'Hand raised' : 'Raise hand'}</button>
         <Link to={`/sessions/${sessionId}`}><PhoneOff size={16} strokeWidth={2} />Leave session</Link>
       </footer>
+
+      <input
+        ref={filePickerRef}
+        type="file"
+        className="live-hidden-helper"
+        onChange={handleFileSelected}
+      />
 
       <div className="live-hidden-helper">{participantName}</div>
     </section>

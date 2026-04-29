@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 
 import {
   createSession,
@@ -7,6 +7,7 @@ import {
   getSessions,
   updateSession,
 } from '../services/sessions.js'
+import { useToast } from '../components/ToastCenter.jsx'
 
 import './SessionsPage.css'
 
@@ -23,7 +24,7 @@ const STUDENT_NAV_ITEMS = [
   { label: 'Sessions', to: '/sessions' },
   { label: 'Calendar', to: '/calendar' },
   { label: 'Messages', to: '/messages' },
-  { label: 'Progress', to: '/dashboard' },
+  { label: 'Recordings', to: '/recordings' },
 ]
 
 const TUTOR_NAV_ITEMS = [
@@ -31,7 +32,7 @@ const TUTOR_NAV_ITEMS = [
   { label: 'Sessions', to: '/sessions' },
   { label: 'Calendar', to: '/calendar' },
   { label: 'Messages', to: '/messages' },
-  { label: 'Reports', to: '/dashboard' },
+  { label: 'Recordings', to: '/recordings' },
 ]
 const FILTER_TABS = ['All', 'Upcoming', 'Live now', 'Completed', 'Cancelled']
 
@@ -82,6 +83,8 @@ function getSessionState(session, now) {
 }
 
 function SessionsPage({ currentUser }) {
+  const navigate = useNavigate()
+  const { pushToast } = useToast()
   const [sessions, setSessions] = useState([])
   const [formValues, setFormValues] = useState(emptyForm)
   const [editingSessionId, setEditingSessionId] = useState(null)
@@ -244,7 +247,12 @@ function SessionsPage({ currentUser }) {
           ))}
         </nav>
 
-        <button className="sessions-avatar" type="button" title="Account">
+        <button
+          className="sessions-avatar"
+          type="button"
+          title="Back to dashboard"
+          onClick={() => navigate('/dashboard')}
+        >
           {avatarInitials}
         </button>
       </header>
@@ -269,7 +277,22 @@ function SessionsPage({ currentUser }) {
             >
               {showForm ? 'Close editor' : 'Create session'}
             </button>
-          ) : <button className="sessions-primary-button" type="button">Request session</button>}
+          ) : (
+            <button
+              className="sessions-primary-button"
+              type="button"
+              onClick={() => {
+                navigate('/calendar')
+                pushToast({
+                  kind: 'info',
+                  title: 'Request flow',
+                  message: 'Use Calendar to pick an open slot and book instantly.',
+                })
+              }}
+            >
+              Request session
+            </button>
+          )}
         </header>
 
         {errorMessage ? <div className="sessions-error">{errorMessage}</div> : null}

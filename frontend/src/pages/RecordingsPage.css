@@ -1,0 +1,269 @@
+.recordings-page {
+  min-height: 100svh;
+  background: #f5f3ee;
+  display: flex;
+  flex-direction: column;
+}
+
+.recordings-topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 28px;
+  height: 60px;
+  background: #fff;
+  border-bottom: 1px solid #e5e0d8;
+}
+
+.recordings-brand-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.recordings-brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #1e3a5f;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+.recordings-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: 1;
+}
+
+.recordings-nav a {
+  text-decoration: none;
+  color: #57534e;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.recordings-nav a.is-active {
+  color: #1e3a5f;
+  font-weight: 700;
+}
+
+.recordings-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f0c0ab;
+  color: #5a2c1c;
+  display: grid;
+  place-items: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.recordings-body {
+  padding: 24px 28px 30px;
+  display: grid;
+  gap: 16px;
+}
+
+.recordings-header-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.recordings-header-row h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.recordings-header-row p {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.recordings-search {
+  border: 1px solid #d8d2c8;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+  min-width: 280px;
+}
+
+.recordings-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+  min-height: 540px;
+}
+
+.recordings-list,
+.recordings-details {
+  border: 1px solid #e4dfd6;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.recordings-list {
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.recordings-item {
+  border: 1px solid #e3ddd3;
+  background: #faf9f6;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+}
+
+.recordings-item.is-active {
+  border-color: #1e3a5f;
+  background: #eff6ff;
+}
+
+.recordings-item strong {
+  font-size: 0.9rem;
+}
+
+.recordings-item span {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.recordings-details {
+  padding: 16px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.recordings-status-pill {
+  display: inline-flex;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.18);
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+}
+
+.recordings-details h2 {
+  margin: 8px 0 4px;
+}
+
+.recordings-details p {
+  margin: 0;
+  color: #64748b;
+}
+
+.recordings-metadata {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recordings-metadata div {
+  border: 1px solid #e6e0d6;
+  border-radius: 10px;
+  background: #faf9f6;
+  padding: 10px;
+}
+
+.recordings-metadata dt {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.recordings-metadata dd {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.recordings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recordings-primary,
+.recordings-secondary {
+  text-decoration: none;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #d7d1c6;
+  background: #fff;
+  color: #1f2937;
+}
+
+.recordings-primary {
+  background: #1e3a5f;
+  border-color: #1e3a5f;
+  color: #fff;
+}
+
+.recordings-error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.recordings-empty {
+  color: #64748b;
+}
+
+@media (max-width: 980px) {
+  .recordings-topbar {
+    height: auto;
+    padding: 10px 12px;
+    flex-wrap: wrap;
+  }
+
+  .recordings-nav {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .recordings-body {
+    padding: 14px 12px 20px;
+  }
+
+  .recordings-header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .recordings-search {
+    min-width: 0;
+  }
+
+  .recordings-grid {
+    grid-template-columns: 1fr;
+    min-height: unset;
+  }
+
+  .recordings-list {
+    max-height: 300px;
+  }
+}

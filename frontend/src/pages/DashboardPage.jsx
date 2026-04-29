@@ -13,7 +13,7 @@ const STUDENT_NAV_ITEMS = [
   { label: 'Sessions', to: '/sessions' },
   { label: 'Calendar', to: '/calendar' },
   { label: 'Messages', to: '/messages' },
-  { label: 'Progress', to: '/dashboard' },
+  { label: 'Recordings', to: '/recordings' },
 ]
 
 const TUTOR_NAV_ITEMS = [
@@ -21,7 +21,7 @@ const TUTOR_NAV_ITEMS = [
   { label: 'Sessions', to: '/sessions' },
   { label: 'Calendar', to: '/calendar' },
   { label: 'Messages', to: '/messages' },
-  { label: 'Reports', to: '/dashboard' },
+  { label: 'Recordings', to: '/recordings' },
 ]
 const STUDENT_ASSIGNMENTS = [
   { task: 'Integration practice set 4', subject: 'Calculus', due: 'Apr 27', status: 'Pending' },
@@ -431,7 +431,7 @@ function DashboardPage({ currentUser, onLogout }) {
                     </dl>
 
                     <div className="dashboard-actions-row">
-                      <Link className="dashboard-secondary-link" to="/sessions">Message</Link>
+                      <Link className="dashboard-secondary-link" to={primaryTutor ? `/messages?with=${primaryTutor.id}` : '/messages'}>Message</Link>
                       <Link className="dashboard-primary-link" to={upcomingSessions[0] ? `/sessions/${upcomingSessions[0].id}/live` : '/sessions'}>Join session</Link>
                     </div>
                   </>
